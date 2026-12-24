@@ -31,7 +31,21 @@ function startGame(){
 const canvas=document.getElementById('renderCanvas');
 if(!window.BABYLON) throw new Error('Babylon.js kutubxonasi yuklanmagan.');
 if(!canvas) throw new Error('3D canvas elementi topilmadi.');
-const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true,adaptToDeviceRatio:true});
+// Safari/iPhone uchun avval WebGL qo‘llab-quvvatlashini tekshiramiz.
+const testCanvas=document.createElement('canvas');
+let webglVersion='';
+try {
+ if(testCanvas.getContext('webgl2')) webglVersion='WebGL 2';
+ else if(testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl')) webglVersion='WebGL 1';
+} catch(checkError) {}
+if(!webglVersion) throw new Error('Bu Safari oynasida WebGL mavjud emas yoki tizim tomonidan bloklangan. Safari sozlamalarida JavaScript yoqilganini tekshiring, boshqa tablarni yoping va sahifani qayta oching.');
+// Babylon.js WebGL 1 rejimida ishga tushadi: iOS Safari bilan moslikni oshiradi.
+let engine;
+try {
+ engine=new BABYLON.Engine(canvas,true,{disableWebGL2Support:true,preserveDrawingBuffer:false,stencil:false,adaptToDeviceRatio:true,doNotHandleContextLost:false});
+} catch(engineError) {
+ throw new Error('WebGL aniqlangan ('+webglVersion+'), lekin Babylon Engine yaratilmadi: '+(engineError && engineError.message ? engineError.message : String(engineError)));
+}
 const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.72,.83,1);
 const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=27;camera.wheelPrecision=55;camera.panningSensibility=0;
 const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),.8);hemi.groundColor=new BABYLON.Color3(.35,.27,.2);
