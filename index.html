@@ -17,8 +17,8 @@
  <div class="controls"><button id="left">◀</button><button id="forward">▲</button><button id="back">▼</button><button id="right">▶</button></div>
  <div class="right"><button id="talk">SUHBAT</button></div>
 </div>
-<script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script>
+function startGame(){
 const canvas=document.getElementById('renderCanvas'),engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true});
 const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.72,.83,1);
 const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=27;camera.wheelPrecision=55;camera.panningSensibility=0;
@@ -61,5 +61,12 @@ let toast=document.getElementById('toast'),talked=false;
 document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;toast.style.display='block';toast.innerHTML='Assalomu alaykum! Samarqandga xush kelibsiz. Registon — Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur. Maydon naqshlarini tomosha qilib, tarixni his qiling!';document.querySelector('.objective').innerHTML='Vazifa bajarildi: yo‘lboshchi bilan suhbatlashdingiz ✓'}else{toast.style.display='block';toast.textContent='Yo‘lboshchiga yaqinroq boring — u oltin belgi ostida turibdi.'}};
 scene.onBeforeRenderObservable.add(()=>{let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;player.position.x+=dx*.13;player.position.z+=dz*.13;player.rotation.y=Math.atan2(dx,dz);camera.target.x+=(player.position.x-camera.target.x)*.06;camera.target.z+=(player.position.z-camera.target.z)*.06;}player.position.x=BABYLON.Scalar.Clamp(player.position.x,-19,19);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-2,16);marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
 engine.runRenderLoop(()=>scene.render());window.addEventListener('resize',()=>engine.resize());
+}
+function loadBabylon(urls){
+ const url=urls.shift();
+ if(!url){document.getElementById('toast').style.display='block';document.getElementById('toast').textContent='3D dvigatel yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang.';return;}
+ const s=document.createElement('script');s.src=url;s.onload=()=>{try{startGame()}catch(e){console.error(e);document.getElementById('toast').style.display='block';document.getElementById('toast').textContent='3D sahnani ishga tushirishda xatolik. Sahifani yangilang.'}};s.onerror=()=>loadBabylon(urls);document.head.appendChild(s);
+}
+loadBabylon(['https://cdn.babylonjs.com/babylon.js','https://cdn.jsdelivr.net/npm/babylonjs@7.54.3/babylon.js']);
 </script>
 </body></html>
