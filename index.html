@@ -53,7 +53,7 @@ try {
 }
 const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.72,.83,1);
 const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=27;camera.wheelPrecision=55;camera.panningSensibility=0;
-const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),.8);hemi.groundColor=new BABYLON.Color3(.35,.27,.2);
+const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new BABYLON.Color3(.35,.27,.2);
 const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-20);sun.intensity=1.1;
 function mat(name,color){let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.12,.12,.12);return m}
 const sand=mat('sand','#d9bd91'),blue=mat('tile','#176b91'),deep=mat('deep','#104c70'),gold=mat('gold','#d5a64d'),white=mat('stone','#ead9bd'),dark=mat('dark','#24384b'),green=mat('green','#4b7650');
