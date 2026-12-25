@@ -7,11 +7,57 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#091321;font-family:Inter,system-ui,sans-serif}#renderCanvas{width:100%;height:100%;display:block;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none;color:#fff}.top{position:absolute;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.glass{background:#101d2bd9;border:1px solid #ffffff24;border-radius:16px;padding:11px 14px;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0004}.brand{font-size:11px;letter-spacing:2px;color:#e7bd70;font-weight:800}.place{font-size:18px;font-weight:750;margin-top:3px}.objective{font-size:12px;color:#d9e3ed;max-width:210px;line-height:1.45}.bottom{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);width:min(92%,440px);text-align:center}.hint{font-size:11px;color:#d8e2ec;margin-top:8px;text-shadow:0 2px 5px #000}.controls{position:absolute;bottom:24px;left:20px;display:flex;gap:8px;pointer-events:auto}.controls button,#talk{border:1px solid #ffffff40;background:#132538d9;color:#fff;border-radius:14px;padding:13px 17px;font-weight:700;font-size:17px;touch-action:none}.controls button:active,#talk:active{background:#b87937}.right{position:absolute;bottom:24px;right:20px;pointer-events:auto}#talk{font-size:13px;background:#a9692f;border:0;padding:14px 17px}#toast{display:none;margin:auto auto 9px;background:#101d2bf2;border:1px solid #e6bd79;border-radius:14px;padding:12px 16px;max-width:330px;font-size:13px;line-height:1.5}.bar{height:4px;background:#ffffff26;border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;width:25%;height:100%;background:#e6bd79}
 @media(min-width:800px){.controls{display:none}}
+
+/* Visitor language, destination selection and cultural guide */
+#languageBar{position:fixed;z-index:30;top:14px;right:14px;display:flex;gap:5px;pointer-events:auto}
+#languageBar button{border:1px solid #ffffff55;background:#102235e8;color:#fff;border-radius:9px;padding:8px 10px;font-weight:800;font-size:11px}
+#languageBar button.active{background:#bd8240;border-color:#f0cf93;color:#101820}
+#worldSelect{position:fixed;z-index:25;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(120deg,#081421eF,#101d2bd9);backdrop-filter:blur(9px);color:#fff}
+#worldCard{width:min(960px,100%);max-height:94vh;overflow:auto;border:1px solid #d9bd9160;border-radius:24px;background:linear-gradient(145deg,#172a3b,#091521);box-shadow:0 25px 90px #0009;padding:clamp(16px,3vw,30px);display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+#worldCard h1{font-size:clamp(25px,5vw,42px);margin:4px 0 8px;letter-spacing:-1px}
+#worldCard p{color:#d6e0e8;line-height:1.6;font-size:14px}
+#uzMap{width:100%;height:auto;filter:drop-shadow(0 16px 14px #0008);touch-action:manipulation}
+.mapLand{fill:#b58a55;stroke:#f1d39b;stroke-width:2;stroke-linejoin:round}
+.mapLand:active{fill:#e0b56d}
+.mapPin{fill:#f7d18b;stroke:#162838;stroke-width:3}
+#samarkandSelect{width:100%;border:0;border-radius:13px;padding:15px;background:#b87937;color:#fff;font-weight:850;font-size:15px;margin-top:10px}
+#tourInfo{border-left:3px solid #d6a45e;padding:2px 0 2px 13px;margin-top:15px}
+#mapNote{font-size:11px;color:#aebdca!important}
+@media(max-width:700px){#worldCard{grid-template-columns:1fr;gap:10px;padding:15px}#worldSelect{align-items:flex-start;padding:10px}#uzMap{max-height:210px}#languageBar{top:8px;right:8px}#languageBar button{padding:7px 8px}}
 </style>
 </head>
 <body>
 <canvas id="renderCanvas"></canvas>
 <div id="errorPanel" style="display:none;position:fixed;z-index:99;top:28%;left:5%;width:90%;max-height:48%;overflow:auto;background:#24151b;color:#fff;border:2px solid #ff7a7a;border-radius:16px;padding:16px;font:13px/1.45 system-ui;white-space:pre-wrap;pointer-events:auto"><b id="errorTitle" style="color:#ffaaaa;font-size:16px">Xatolik</b><div id="errorDetail" style="margin-top:10px;user-select:text"></div><button onclick="location.reload()" style="margin-top:14px;padding:10px 14px;border:0;border-radius:9px">Qayta yuklash</button></div>
+<div id="languageBar" aria-label="Language selector">
+ <button data-lang="uz" class="active">UZ</button><button data-lang="en">EN</button><button data-lang="ru">RU</button>
+</div>
+<div id="worldSelect">
+ <div id="worldCard">
+  <section>
+   <div class="brand">UZBEKISTAN 3D · HISTORICAL OPEN WORLD</div>
+   <h1 data-t="welcome">O‘zbekistonni kashf eting</h1>
+   <p data-t="welcomeText">Xaritadan manzilni tanlang va tarixiy shaharlar bo‘ylab sayohatni boshlang.</p>
+   <svg id="uzMap" viewBox="0 0 520 300" role="img" aria-label="Illustrative 3D-style map of Uzbekistan">
+    <defs><linearGradient id="mapGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0c08a"/><stop offset="1" stop-color="#8b633a"/></linearGradient></defs>
+    <path class="mapLand" fill="url(#mapGold)" d="M55 102 L95 84 133 89 160 61 208 70 240 52 279 70 318 58 345 78 390 72 430 95 469 90 455 121 477 145 452 165 462 194 427 207 408 237 373 224 347 248 309 236 279 256 246 234 213 249 187 225 154 232 129 208 96 213 79 185 54 173 69 145 48 126Z"/>
+    <path d="M55 102 L95 84 133 89 160 61 208 70 240 52 279 70 318 58 345 78 390 72 430 95 469 90" fill="none" stroke="#f6dfb2" stroke-width="4" opacity=".65"/>
+    <path d="M90 118 Q170 145 235 130 T420 145 M130 195 Q220 160 310 195 T430 185" fill="none" stroke="#715334" stroke-width="2" opacity=".6"/>
+    <g id="samarkandPin" style="cursor:pointer"><circle class="mapPin" cx="290" cy="165" r="10"/><circle cx="290" cy="165" r="19" fill="none" stroke="#f4d294" stroke-width="2" opacity=".7"/><text x="307" y="169" fill="#fff" font-size="15" font-weight="800">Samarqand</text></g>
+    <text x="92" y="150" fill="#f7e5c5" font-size="12">Buxoro</text><text x="390" y="120" fill="#f7e5c5" font-size="12">Toshkent</text><text x="350" y="215" fill="#f7e5c5" font-size="12">Farg‘ona</text>
+   </svg>
+   <p id="mapNote" data-t="mapNote">Xarita hozircha interaktiv konsept xaritadir; keyingi bosqichda litsenziyasi tasdiqlangan to‘liq 3D topografik model bilan almashtiriladi.</p>
+  </section>
+  <section>
+   <div class="brand" data-t="firstDestination">BIRINCHI MANZIL</div>
+   <h1 data-t="samarkand">Samarqand</h1>
+   <p data-t="samarkandText">Buyuk Ipak yo‘lining tarixiy markazi. Registon maydoniga sayohatni boshlang.</p>
+   <div id="tourInfo"><b data-t="registanTitle">Registon maydoni</b><p data-t="registanDesc">Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur me’moriy ansambl. Maydon XV–XVII asrlarda shakllangan.</p></div>
+   <button id="samarkandSelect" data-t="enter">SAMARQANDGA KIRISH →</button>
+   <p data-t="laterCities">Keyingi yangilanishlarda Buxoro, Xiva, Toshkent va boshqa hududlar ochiladi.</p>
+  </section>
+ </div>
+</div>
 <div id="hud">
  <div class="top"><div class="glass"><div class="brand">UZBEKISTAN 3D</div><div class="place">Samarqand · Registon</div></div><div class="glass objective">Vazifa: maydonni o‘rganing va mahalliy yo‘lboshchi bilan suhbatlashing<div class="bar"><i></i></div></div></div>
  <div class="bottom"><div id="toast"></div><div class="hint">Harakat: WASD / strelkalar · Mobil: tugmalar · Yo‘lboshchi yonida SUHBAT tugmasini bosing</div></div>
@@ -30,6 +76,27 @@ function showFatalError(title, err){
 }
 window.addEventListener('error',e=>showFatalError('JavaScript xatoligi',e.error||e.message));
 window.addEventListener('unhandledrejection',e=>showFatalError('Asinxron xatolik',e.reason));
+const LANG={
+ uz:{welcome:"O‘zbekistonni kashf eting",welcomeText:"Xaritadan manzilni tanlang va tarixiy shaharlar bo‘ylab sayohatni boshlang.",mapNote:"Xarita hozircha interaktiv konsept xaritadir; keyingi bosqichda litsenziyasi tasdiqlangan to‘liq 3D topografik model bilan almashtiriladi.",firstDestination:"BIRINCHI MANZIL",samarkand:"Samarqand",samarkandText:"Buyuk Ipak yo‘lining tarixiy markazi. Registon maydoniga sayohatni boshlang.",registanTitle:"Registon maydoni",registanDesc:"Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur me’moriy ansambl. Maydon XV–XVII asrlarda shakllangan.",enter:"SAMARQANDGA KIRISH →",laterCities:"Keyingi yangilanishlarda Buxoro, Xiva, Toshkent va boshqa hududlar ochiladi.",objective:"Vazifa: maydonni o‘rganing va mahalliy yo‘lboshchi bilan suhbatlashing",hint:"Harakat: WASD / strelkalar · Mobil: tugmalar · Yo‘lboshchi yonida SUHBAT tugmasini bosing",talk:"SUHBAT",jump:"SAKRASH",guideNear:"Yo‘lboshchiga yaqinroq boring — u oltin belgi ostida turibdi.",guideDone:"Assalomu alaykum! Samarqandga xush kelibsiz. Registon — Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur. Maydon naqshlarini tomosha qilib, tarixni his qiling!",done:"Vazifa bajarildi: yo‘lboshchi bilan suhbatlashdingiz ✓"},
+ en:{welcome:"Discover Uzbekistan",welcomeText:"Choose a destination on the map and begin exploring the historic cities of Uzbekistan.",mapNote:"This is an interactive concept map for now. It will be replaced with a licensed, detailed 3D topographic model in a later phase.",firstDestination:"FIRST DESTINATION",samarkand:"Samarkand",samarkandText:"A historic crossroads of the Silk Road. Begin your journey at Registan Square.",registanTitle:"Registan Square",registanDesc:"An architectural ensemble formed around the Ulugh Beg, Sher-Dor and Tilya-Kori madrasahs between the 15th and 17th centuries.",enter:"ENTER SAMARKAND →",laterCities:"Bukhara, Khiva, Tashkent and other regions will open in future updates.",objective:"Mission: explore the square and speak with the local guide",hint:"Move: WASD / arrows · Mobile: touch controls · Tap TALK near the guide",talk:"TALK",jump:"JUMP",guideNear:"Move closer to the guide beneath the golden marker.",guideDone:"Welcome to Samarkand! Registan is the historic ensemble of the Ulugh Beg, Sher-Dor and Tilya-Kori madrasahs. Take a closer look at the tilework and discover the city's history.",done:"Mission complete: you spoke with the local guide ✓"},
+ ru:{welcome:"Откройте для себя Узбекистан",welcomeText:"Выберите место на карте и начните путешествие по историческим городам Узбекистана.",mapNote:"Пока это интерактивная концептуальная карта. Позже она будет заменена лицензированной подробной 3D-картой рельефа.",firstDestination:"ПЕРВОЕ МЕСТО",samarkand:"Самарканд",samarkandText:"Исторический перекрёсток Великого шёлкового пути. Начните путешествие с площади Регистан.",registanTitle:"Площадь Регистан",registanDesc:"Архитектурный ансамбль медресе Улугбека, Шердор и Тилля-Кари, сформировавшийся в XV–XVII веках.",enter:"ВОЙТИ В САМАРКАНД →",laterCities:"В следующих обновлениях откроются Бухара, Хива, Ташкент и другие регионы.",objective:"Задание: осмотрите площадь и поговорите с местным гидом",hint:"Движение: WASD / стрелки · Телефон: сенсорные кнопки · Нажмите РАЗГОВОР рядом с гидом",talk:"РАЗГОВОР",jump:"ПРЫЖОК",guideNear:"Подойдите ближе к гиду под золотым маркером.",guideDone:"Добро пожаловать в Самарканд! Регистан — ансамбль медресе Улугбека, Шердор и Тилля-Кари. Рассмотрите орнаменты и познакомьтесь с историей города.",done:"Задание выполнено: вы поговорили с гидом ✓"}
+};
+let currentLang='uz';
+function setLanguage(lang){
+ currentLang=LANG[lang]?lang:'uz';
+ document.documentElement.lang=currentLang;
+ document.querySelectorAll('[data-t]').forEach(el=>{const key=el.getAttribute('data-t');if(LANG[currentLang][key])el.textContent=LANG[currentLang][key]});
+ document.querySelectorAll('#languageBar button').forEach(b=>b.classList.toggle('active',b.dataset.lang===currentLang));
+ const talkButton=document.getElementById('talk'),jumpButton=document.getElementById('jump');
+ if(talkButton)talkButton.textContent=LANG[currentLang].talk;
+ if(jumpButton)jumpButton.textContent=LANG[currentLang].jump;
+ const hint=document.querySelector('.hint');if(hint)hint.textContent=LANG[currentLang].hint;
+ const objective=document.querySelector('.objective');if(objective&&!window.guideTalked)objective.childNodes[0].textContent=LANG[currentLang].objective;
+}
+document.querySelectorAll('#languageBar button').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));
+document.getElementById('samarkandPin').addEventListener('click',()=>document.getElementById('samarkandSelect').focus());
+document.getElementById('samarkandSelect').addEventListener('click',()=>{document.getElementById('worldSelect').style.display='none';});
+setLanguage('uz');
 function startGame(){
 const canvas=document.getElementById('renderCanvas');
 if(!window.BABYLON) throw new Error('Babylon.js kutubxonasi yuklanmagan.');
@@ -265,7 +332,7 @@ let glow=new BABYLON.PointLight('markerLight',new BABYLON.Vector3(5,3,-1),scene)
 let keys={},mobile={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')jump()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);let verticalSpeed=0,grounded=true;function jump(){if(grounded){verticalSpeed=5.2;grounded=false}}document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 [['left','a','ArrowLeft'],['right','d','ArrowRight'],['forward','w','ArrowUp'],['back','s','ArrowDown']].forEach(([id,k,k2])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=mobile[k2]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{mobile[k]=mobile[k2]=false}))});
 let toast=document.getElementById('toast'),talked=false;
-document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;toast.style.display='block';toast.innerHTML='Assalomu alaykum! Samarqandga xush kelibsiz. Registon — Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur. Maydon naqshlarini tomosha qilib, tarixni his qiling!';document.querySelector('.objective').innerHTML='Vazifa bajarildi: yo‘lboshchi bilan suhbatlashdingiz ✓'}else{toast.style.display='block';toast.textContent='Yo‘lboshchiga yaqinroq boring — u oltin belgi ostida turibdi.'}};
+document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;window.guideTalked=true;toast.style.display='block';toast.textContent=LANG[currentLang].guideDone;document.querySelector('.objective').textContent=LANG[currentLang].done}else{toast.style.display='block';toast.textContent=LANG[currentLang].guideNear}};
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;const nextX=player.position.x+dx*speed*dt,nextZ=player.position.z+dz*speed*dt;const blocked=(x,z)=>{if(x< -19||x>19||z< -2||z>16)return true;if(z< -10 && Math.abs(x)<17)return true;if(z< -1 && z> -3 && Math.abs(x)>20)return true;for(let cx=-18;cx<=18;cx+=5.1){if(Math.abs(x-cx)<.72&&Math.abs(z-5)<.72)return true;}return false;};if(!blocked(nextX,player.position.z))player.position.x=nextX;if(!blocked(player.position.x,nextZ))player.position.z=nextZ;if(len){player.rotation.y=Math.atan2(dx,dz);}const stride=len?Math.sin(performance.now()*.012)*.48:0;for(const limb of playerLimbs){limb.legPivot.rotation.x=stride*limb.side;limb.armPivot.rotation.x=-stride*limb.side*.72;}for(const limb of guideLimbs){limb.armPivot.rotation.x=Math.sin(performance.now()*.0015)*.08;}verticalSpeed-=14*dt;player.position.y+=verticalSpeed*dt;if(player.position.y<=0){player.position.y=0;verticalSpeed=0;grounded=true;}camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
 engine.runRenderLoop(()=>{try{scene.render()}catch(e){engine.stopRenderLoop();showFatalError('3D render xatoligi',e)}});
 window.addEventListener('resize',()=>engine.resize());
