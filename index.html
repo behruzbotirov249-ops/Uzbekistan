@@ -185,6 +185,39 @@ player.position.set(0,0,9);
 const guide=createCharacter('local guide','#8a482c','#a96f4c','#d8c39a','#b98a43');
 guide.position.set(5,0,-1);
 const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
+// Real photogrammetry scan of Registan Complex (GlobalDigitalHeritage, CC BY 4.0).
+// Loaded as an external GLB to keep the GitHub Pages repository lightweight.
+async function loadScannedRegistan(){
+ const toast=document.getElementById('toast');toast.style.display='block';toast.textContent='Registonning haqiqiy 3D skan modeli yuklanmoqda…';
+ const base='https://zenodo.org/records/21490200/files/';
+ const file='af54f5280eb249beb6501eab4769c351_normalized-0.250.glb?download=1';
+ try{
+  const imported=await BABYLON.SceneLoader.ImportMeshAsync('',base,file,scene);
+  const root=imported.meshes.find(m=>!m.parent)||imported.meshes[0];
+  if(!root)throw new Error('GLB ichida mesh topilmadi');
+  root.computeWorldMatrix(true);
+  let bounds=root.getHierarchyBoundingVectors(true);
+  const size=bounds.max.subtract(bounds.min);
+  const maxDim=Math.max(size.x,size.y,size.z);
+  if(!Number.isFinite(maxDim)||maxDim<=0)throw new Error('3D model o‘lchami aniqlanmadi');
+  const factor=34/maxDim;
+  root.scaling.scaleInPlace(factor);
+  root.computeWorldMatrix(true);bounds=root.getHierarchyBoundingVectors(true);
+  const center=bounds.min.add(bounds.max).scale(.5);
+  root.position.x-=center.x;
+  root.position.z+=(-9-center.z);
+  root.position.y-=bounds.min.y;
+  // Remove the temporary block-built facades only after the scan loaded successfully.
+  const placeholderNames=new Set(['facade','portal','portalInset','portalGold','turret','dome','tilePanel','crown','centralDome','mosaic','pointed arch moulding','deep entrance shadow','recessed wooden door','carved pilaster','faience ornament','dome drum','glazed ribbed dome','dome rib']);
+  scene.meshes.forEach(m=>{if(placeholderNames.has(m.name))m.setEnabled(false)});
+  toast.textContent='Registonning fotogrammetrik 3D modeli yuklandi. Model: GlobalDigitalHeritage · CC BY 4.0';
+  setTimeout(()=>{toast.style.display='none'},6500);
+ }catch(err){
+  console.error('Registan GLB load failed',err);
+  toast.textContent='Haqiqiy Registon modeli yuklanmadi. Hozircha zaxira sahna ko‘rsatilmoqda: '+(err.message||err);
+ }
+}
+loadScannedRegistan();
 let marker=BABYLON.MeshBuilder.CreateSphere('marker',{diameter:.35},scene);marker.position.set(5,3,-1);marker.material=gold;
 let glow=new BABYLON.PointLight('markerLight',new BABYLON.Vector3(5,3,-1),scene);glow.diffuse=new BABYLON.Color3(1,.65,.2);glow.intensity=.8;
 let keys={},mobile={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')jump()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);let verticalSpeed=0,grounded=true;function jump(){if(grounded){verticalSpeed=5.2;grounded=false}}document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
@@ -201,7 +234,7 @@ function loadBabylon(urls){
  const url=urls.shift();
  if(!url){document.getElementById('toast').style.display='block';document.getElementById('toast').textContent='3D dvigatel yuklanmadi. Internet aloqasini tekshirib, sahifani yangilang.';return;}
  const s=document.createElement('script');s.src=url;
- s.onload=()=>{try{startGame()}catch(e){console.error(e);showFatalError('3D sahnani ishga tushirib bo‘lmadi',e)}};
+ s.onload=()=>{if(url.includes('babylon.js')&&!url.includes('loaders')){const loader=document.createElement('script');loader.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';loader.onload=()=>{try{startGame()}catch(e){console.error(e);showFatalError('3D sahnani ishga tushirib bo‘lmadi',e)}};loader.onerror=()=>{try{startGame()}catch(e){showFatalError('3D sahnani ishga tushirib bo‘lmadi',e)}};document.head.appendChild(loader)}else{try{startGame()}catch(e){console.error(e);showFatalError('3D sahnani ishga tushirib bo‘lmadi',e)}}};
  s.onerror=()=>{console.warn('CDN yuklanmadi:',url);loadBabylon(urls)};
  document.head.appendChild(s);
 }
