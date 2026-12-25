@@ -211,8 +211,14 @@ async function loadScannedRegistan(){
   const header=new Uint8Array(await blob.slice(0,4).arrayBuffer());
   if(header[0]!==0x67||header[1]!==0x6c||header[2]!==0x54||header[3]!==0x46) throw new Error('Yuklangan fayl GLB signature (glTF) ga ega emas');
   toast.textContent='3D geometriya ochilmoqda…';
-  const file=new File([blob],fileName,{type:'model/gltf-binary'});
-  const imported=await Promise.race([BABYLON.SceneLoader.ImportMeshAsync('', '', file, scene, undefined, '.glb'),timeout(60000)]);
+  // Babylon.js ImportMeshAsync expects a URL string for sceneFilename, not a File object.
+  const objectUrl=URL.createObjectURL(blob);
+  let imported;
+  try{
+   imported=await Promise.race([BABYLON.SceneLoader.ImportMeshAsync('', '', objectUrl, scene, undefined, '.glb'),timeout(60000)]);
+  }finally{
+   URL.revokeObjectURL(objectUrl);
+  }
   const modelRoot=new BABYLON.TransformNode('registan-scan-root',scene);
   imported.meshes.filter(m=>!m.parent).forEach(m=>m.parent=modelRoot);
   modelRoot.computeWorldMatrix(true);
