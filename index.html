@@ -89,6 +89,14 @@ const LANG={
  ru:{ulughButton:"Медресе Улугбека · 1420",sherdorButton:"Медресе Шердор · 1636",tillaButton:"Медресе Тилля-Кари · 1660",registanFactDefault:"Выберите медресе, чтобы узнать его историю.",factUlugh:"Построено в 1417–1420 годах при Улугбеке — учёном и правителе, превратившем Самарканд в крупный центр астрономии и образования.",factSherdor:"Построено в 1619–1636 годах при Ялангтуше Бахадуре. На портале изображены знаменитые солнце и тигроподобный лев.",factTilla:"Построено в 1646–1660 годах. Название означает «позолоченное»; мечеть известна богатым золотым декором.",welcome:"Откройте для себя Узбекистан",welcomeText:"Выберите место на карте и начните путешествие по историческим городам Узбекистана.",mapNote:"Интерактивная карта на основе географических границ Узбекистана и 14 административных единиц.",firstDestination:"ПЕРВОЕ МЕСТО",samarkand:"Самарканд",samarkandText:"Исторический перекрёсток Великого шёлкового пути. Начните путешествие с площади Регистан.",registanTitle:"Площадь Регистан",registanDesc:"Архитектурный ансамбль медресе Улугбека, Шердор и Тилля-Кари, сформировавшийся в XV–XVII веках.",enter:"ВОЙТИ В САМАРКАНД →",laterCities:"В следующих обновлениях откроются Бухара, Хива, Ташкент и другие регионы.",objective:"Задание: осмотрите площадь и поговорите с местным гидом",hint:"Движение: WASD / стрелки · Телефон: сенсорные кнопки · Нажмите РАЗГОВОР рядом с гидом",talk:"РАЗГОВОР",jump:"ПРЫЖОК",guideNear:"Подойдите ближе к гиду под золотым маркером.",guideDone:"Добро пожаловать в Самарканд! Регистан — ансамбль медресе Улугбека, Шердор и Тилля-Кари. Рассмотрите орнаменты и познакомьтесь с историей города.",done:"Задание выполнено: вы поговорили с гидом ✓"}
 };
 let currentLang='uz';
+function speakTour(text){
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=currentLang==='uz'?'uz-UZ':currentLang==='ru'?'ru-RU':'en-US';
+ utterance.rate=.92;utterance.pitch=1;
+ window.speechSynthesis.speak(utterance);
+}
 function setLanguage(lang){
  currentLang=LANG[lang]?lang:'uz';
  document.documentElement.lang=currentLang;
@@ -100,7 +108,7 @@ function setLanguage(lang){
  const hint=document.querySelector('.hint');if(hint)hint.textContent=LANG[currentLang].hint;
  const objective=document.querySelector('.objective');if(objective&&!window.guideTalked)objective.childNodes[0].textContent=LANG[currentLang].objective;
 }
-document.querySelectorAll('[data-fact]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.fact;const map={ulugh:'factUlugh',sherdor:'factSherdor',tilla:'factTilla'};const el=document.getElementById('registanFact');el.textContent=LANG[currentLang][map[key]]||'';}));
+document.querySelectorAll('[data-fact]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.fact;const map={ulugh:'factUlugh',sherdor:'factSherdor',tilla:'factTilla'};const el=document.getElementById('registanFact');el.textContent=LANG[currentLang][map[key]]||'';speakTour(el.textContent);}));
 document.querySelectorAll('#languageBar button').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));
 document.querySelectorAll('.uz-region').forEach(region=>region.addEventListener('click',()=>{document.querySelectorAll('.uz-region').forEach(r=>r.classList.remove('selected'));region.classList.add('selected');const n=region.dataset.name||'';if(/Samarkand/i.test(n)){document.getElementById('samarkandSelect').click();}else{const toast=document.getElementById('mapNote');toast.textContent=currentLang==='en'?n+' selected. Its 3D destination is scheduled for a later world-building phase.':currentLang==='ru'?n+' выбрана. Её 3D-локация будет добавлена на следующем этапе.':n+' tanlandi. Uning 3D manzili keyingi dunyo qurish bosqichida qo‘shiladi.';}}));
 document.getElementById('samarkandSelect').addEventListener('click',()=>{document.getElementById('worldSelect').style.display='none';});
@@ -376,7 +384,7 @@ let glow=new BABYLON.PointLight('markerLight',new BABYLON.Vector3(5,3,-1),scene)
 let keys={},mobile={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')jump()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);let verticalSpeed=0,grounded=true;function jump(){if(grounded){verticalSpeed=5.2;grounded=false}}document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 [['left','a','ArrowLeft'],['right','d','ArrowRight'],['forward','w','ArrowUp'],['back','s','ArrowDown']].forEach(([id,k,k2])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=mobile[k2]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{mobile[k]=mobile[k2]=false}))});
 let toast=document.getElementById('toast'),talked=false;
-document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;window.guideTalked=true;toast.style.display='block';toast.textContent=LANG[currentLang].guideDone;document.querySelector('.objective').textContent=LANG[currentLang].done}else{toast.style.display='block';toast.textContent=LANG[currentLang].guideNear}};
+document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;window.guideTalked=true;toast.style.display='block';toast.textContent=LANG[currentLang].guideDone;speakTour(toast.textContent);document.querySelector('.objective').textContent=LANG[currentLang].done}else{toast.style.display='block';toast.textContent=LANG[currentLang].guideNear}};
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;
 const moveX=dx*speed*dt,moveZ=dz*speed*dt;
 if(len){player.rotation.y=Math.atan2(dx,dz);}
