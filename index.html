@@ -228,6 +228,17 @@ for(let x of [-19,19])for(let z of [-3,5,12]){let trunk=BABYLON.MeshBuilder.Crea
 function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  const root=new BABYLON.TransformNode(name,scene);
  const cloth=mat(name+' robe',clothes),skin=mat(name+' skin',skinColor),turban=mat(name+' turban',turbanColor),accent=mat(name+' trim',accentColor),leather=mat(name+' leather','#493027');
+ // A restrained Uzbek atlas-inspired woven textile, generated locally (no remote texture dependency).
+ if(name==='local guide'){
+  const tex=new BABYLON.DynamicTexture(name+' atlas textile',{width:256,height:256},scene,false);
+  const ctx=tex.getContext();ctx.fillStyle='#183b54';ctx.fillRect(0,0,256,256);
+  for(let x=-24;x<280;x+=32){
+   ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+26,45,x-18,82,x+8,128);ctx.bezierCurveTo(x+32,175,x-16,211,x+8,256);ctx.lineWidth=13;ctx.strokeStyle='#b64e36';ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+8,0);ctx.bezierCurveTo(x+25,48,x-5,83,x+16,128);ctx.bezierCurveTo(x+35,174,x-2,210,x+16,256);ctx.lineWidth=5;ctx.strokeStyle='#e5bd72';ctx.stroke();
+  }
+  for(let y=12;y<256;y+=32){ctx.fillStyle='#e8d4ae';for(let x=8;x<256;x+=32){ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();}}
+  tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;cloth.diffuseTexture=tex;cloth.diffuseColor=new BABYLON.Color3(1,1,1);
+ }
  function part(n,mesh,parent,x,y,z,m){mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=m;return mesh}
  const torso=BABYLON.MeshBuilder.CreateCylinder(name+' long tunic',{height:1.42,diameterTop:.62,diameterBottom:.94,tessellation:12},scene);part(name+' tunic',torso,root,0,.92,0,cloth);
  const hem=BABYLON.MeshBuilder.CreateTorus(name+' embroidered hem',{diameter:.91,thickness:.045,tessellation:24},scene);part(name+' hem',hem,root,0,.23,0,accent);
@@ -239,8 +250,14 @@ function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  const eyes=mat(name+' eyes','#241b18');
  for(const ex of [-.12,.12]){const eye=BABYLON.MeshBuilder.CreateSphere(name+' eye',{diameter:.055,segments:6},scene);part(name+' eye',eye,root,ex,2.06,-.245,eyes)}
  const beard=BABYLON.MeshBuilder.CreateCylinder(name+' beard',{height:.28,diameterTop:.05,diameterBottom:.25,tessellation:8},scene);part(name+' beard',beard,root,0,1.72,-.02,leather);
- const cap=BABYLON.MeshBuilder.CreateSphere(name+' turban base',{diameter:.63,segments:10},scene);part(name+' turban base',cap,root,0,2.29,0,turban);cap.scaling.y=.55;
- const wrap=BABYLON.MeshBuilder.CreateTorus(name+' turban wrap',{diameter:.61,thickness:.085,tessellation:16},scene);part(name+' turban wrap',wrap,root,0,2.31,0,accent);wrap.rotation.x=Math.PI/2;
+ if(name==='local guide'){
+  const doppi=BABYLON.MeshBuilder.CreateCylinder(name+' Uzbek doppi',{height:.28,diameterTop:.48,diameterBottom:.59,tessellation:16},scene);part(name+' Uzbek doppi',doppi,root,0,2.31,0,turban);
+  const doppiBand=BABYLON.MeshBuilder.CreateTorus(name+' doppi embroidery',{diameter:.57,thickness:.035,tessellation:24},scene);part(name+' doppi embroidery',doppiBand,root,0,2.23,0,accent);
+  for(let q=0;q<8;q++){const stitch=BABYLON.MeshBuilder.CreateBox(name+' doppi stitch',{width:.035,height:.09,depth:.025},scene);part(name+' doppi stitch '+q,stitch,root,Math.cos(q*Math.PI/4)*.27,2.31,Math.sin(q*Math.PI/4)*.27,accent);stitch.rotation.y=-q*Math.PI/4;}
+ }else{
+  const cap=BABYLON.MeshBuilder.CreateSphere(name+' turban base',{diameter:.63,segments:10},scene);part(name+' turban base',cap,root,0,2.29,0,turban);cap.scaling.y=.55;
+  const wrap=BABYLON.MeshBuilder.CreateTorus(name+' turban wrap',{diameter:.61,thickness:.085,tessellation:16},scene);part(name+' turban wrap',wrap,root,0,2.31,0,accent);wrap.rotation.x=Math.PI/2;
+ }
  const limbs=[];
  for(const side of [-1,1]){
   const armPivot=new BABYLON.TransformNode(name+' arm pivot',scene);armPivot.parent=root;armPivot.position.set(side*.39,1.42,0);
