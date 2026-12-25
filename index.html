@@ -252,6 +252,15 @@ player.position.set(0,0,9);
 const guide=createCharacter('local guide','#8a482c','#a96f4c','#d8c39a','#b98a43');
 guide.position.set(5,0,-1);
 const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
+// Physical capsule proxy: collisions are evaluated against the imported Registan scan.
+scene.collisionsEnabled=true;
+const playerCollider=BABYLON.MeshBuilder.CreateCapsule('player-physics-collider',{height:2.2,radius:.42,tessellation:8,subdivisions:1},scene);
+playerCollider.isVisible=false;playerCollider.isPickable=false;playerCollider.checkCollisions=true;
+playerCollider.ellipsoid=new BABYLON.Vector3(.42,1.05,.42);
+playerCollider.ellipsoidOffset=new BABYLON.Vector3(0,1.05,0);
+playerCollider.position.set(player.position.x,player.position.y,player.position.z);
+playerCollider.applyGravity=true;
+
 // Real photogrammetry scan of Registan Complex (GlobalDigitalHeritage, CC BY 4.0).
 // Loaded as an external GLB to keep the GitHub Pages repository lightweight.
 async function loadScannedRegistan(){
@@ -297,7 +306,9 @@ async function loadScannedRegistan(){
   bounds=modelRoot.getHierarchyBoundingVectors(true);
   const center=bounds.min.add(bounds.max).scale(.5);
   modelRoot.position.x-=center.x; modelRoot.position.z+=(-9-center.z); modelRoot.position.y-=bounds.min.y;
-  modelRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;m.isPickable=true});
+  modelRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;m.isPickable=true;m.checkCollisions=true});
+  // Enable collision geometry on the real scan. Ignore tiny decorative meshes.
+  scene.collisionsEnabled=true;
   // Keep the procedural fallback hidden only after the scan has imported successfully.
   // Remove the complete primitive prototype environment only after the scan is ready.
   // Keep the playable characters, guide and quest marker; hide old ground, walls,
@@ -314,6 +325,7 @@ async function loadScannedRegistan(){
   const scanBounds=modelRoot.getHierarchyBoundingVectors(true);
   const scanSize=scanBounds.max.subtract(scanBounds.min);
   player.position.set(0,0,scanBounds.max.z+Math.max(2,scanSize.z*.025));
+  playerCollider.position.set(player.position.x,player.position.y,player.position.z);
   guide.position.set(Math.max(3,scanSize.x*.08),0,player.position.z-2.5);
   if(typeof camera!=='undefined' && camera.setTarget){
    camera.setTarget(new BABYLON.Vector3(0,Math.max(1,scanSize.y*.12),scanBounds.min.z+scanSize.z*.82));
@@ -333,7 +345,14 @@ let keys={},mobile={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCa
 [['left','a','ArrowLeft'],['right','d','ArrowRight'],['forward','w','ArrowUp'],['back','s','ArrowDown']].forEach(([id,k,k2])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=mobile[k2]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{mobile[k]=mobile[k2]=false}))});
 let toast=document.getElementById('toast'),talked=false;
 document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;window.guideTalked=true;toast.style.display='block';toast.textContent=LANG[currentLang].guideDone;document.querySelector('.objective').textContent=LANG[currentLang].done}else{toast.style.display='block';toast.textContent=LANG[currentLang].guideNear}};
-scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;const nextX=player.position.x+dx*speed*dt,nextZ=player.position.z+dz*speed*dt;const blocked=(x,z)=>{if(x< -19||x>19||z< -2||z>16)return true;if(z< -10 && Math.abs(x)<17)return true;if(z< -1 && z> -3 && Math.abs(x)>20)return true;for(let cx=-18;cx<=18;cx+=5.1){if(Math.abs(x-cx)<.72&&Math.abs(z-5)<.72)return true;}return false;};if(!blocked(nextX,player.position.z))player.position.x=nextX;if(!blocked(player.position.x,nextZ))player.position.z=nextZ;if(len){player.rotation.y=Math.atan2(dx,dz);}const stride=len?Math.sin(performance.now()*.012)*.48:0;for(const limb of playerLimbs){limb.legPivot.rotation.x=stride*limb.side;limb.armPivot.rotation.x=-stride*limb.side*.72;}for(const limb of guideLimbs){limb.armPivot.rotation.x=Math.sin(performance.now()*.0015)*.08;}verticalSpeed-=14*dt;player.position.y+=verticalSpeed*dt;if(player.position.y<=0){player.position.y=0;verticalSpeed=0;grounded=true;}camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
+scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;
+const moveX=dx*speed*dt,moveZ=dz*speed*dt;
+if(len){player.rotation.y=Math.atan2(dx,dz);}
+verticalSpeed-=14*dt;
+const moveY=verticalSpeed*dt;
+playerCollider.moveWithCollisions(new BABYLON.Vector3(moveX,moveY,moveZ));
+if(playerCollider.position.y<=1.08){playerCollider.position.y=1.08;verticalSpeed=0;grounded=true;}else{grounded=false;}
+player.position.set(playerCollider.position.x,playerCollider.position.y-1.08,playerCollider.position.z);const stride=len?Math.sin(performance.now()*.012)*.48:0;for(const limb of playerLimbs){limb.legPivot.rotation.x=stride*limb.side;limb.armPivot.rotation.x=-stride*limb.side*.72;}for(const limb of guideLimbs){limb.armPivot.rotation.x=Math.sin(performance.now()*.0015)*.08;}// Vertical movement and gravity are handled by the capsule collision solver.camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
 engine.runRenderLoop(()=>{try{scene.render()}catch(e){engine.stopRenderLoop();showFatalError('3D render xatoligi',e)}});
 window.addEventListener('resize',()=>engine.resize());
 engine.onContextLostObservable.add(()=>showFatalError('WebGL konteksti yo‘qoldi', 'Brauzer 3D grafik kontekstini to‘xtatdi. Sahifani qayta oching yoki boshqa brauzerda sinang.'));
