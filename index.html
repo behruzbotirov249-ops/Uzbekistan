@@ -357,6 +357,8 @@ async function loadScannedRegistan(){
   player.position.set(0,0,scanBounds.max.z+Math.max(2,scanSize.z*.025));
   playerCollider.position.set(player.position.x,player.position.y,player.position.z);
   guide.position.set(Math.max(3,scanSize.x*.08),0,player.position.z-2.5);
+  if(typeof marker!=='undefined'){marker.position.x=guide.position.x;marker.position.z=guide.position.z;}
+  if(typeof glow!=='undefined'){glow.position.x=guide.position.x;glow.position.z=guide.position.z;}
   if(typeof camera!=='undefined' && camera.setTarget){
    camera.setTarget(new BABYLON.Vector3(0,Math.max(1,scanSize.y*.12),scanBounds.min.z+scanSize.z*.82));
   }
