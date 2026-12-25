@@ -23,12 +23,12 @@
 #samarkandSelect{width:100%;border:0;border-radius:13px;padding:15px;background:#b87937;color:#fff;font-weight:850;font-size:15px;margin-top:10px}
 #tourInfo{border-left:3px solid #d6a45e;padding:2px 0 2px 13px;margin-top:15px}
 #mapNote{font-size:11px;color:#aebdca!important}
-@media(max-width:700px){#worldCard{grid-template-columns:1fr;gap:10px;padding:15px}#worldSelect{align-items:flex-start;padding:10px}#uzMap{max-height:210px}#languageBar{top:8px;right:8px}#languageBar button{padding:7px 8px}}
+@media(max-width:700px){#worldCard{grid-template-columns:1fr;gap:10px;padding:62px 15px 15px}#worldSelect{align-items:flex-start;padding:10px}#uzMap{max-height:210px}#languageBar{top:8px;right:8px}#languageBar button{padding:7px 8px}}
 
 #uzMap{width:100%;height:auto;max-height:310px;overflow:visible}
 .uz-region{fill:url(#uzTerrain);stroke:#f5dfb4;stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .18s,filter .18s}
 .uz-region:nth-child(2n){fill:#b78a55}
-.uz-region:hover,.uz-region:focus{fill:#e5c18a;stroke:#fff;stroke-width:2.6;outline:none}
+.uz-region:hover,.uz-region:focus,.uz-region.selected{fill:#e5c18a;stroke:#fff;stroke-width:2.6;outline:none}
 .uz-region-label{font-size:8.5px;fill:#fff8e9;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#6d4a2b;stroke-width:2px;stroke-linejoin:round;font-weight:700}
 .uz-map-caption{font-size:9px;fill:#f1d7a8;letter-spacing:2px;font-weight:800}
 </style>
@@ -94,7 +94,7 @@ function setLanguage(lang){
  const objective=document.querySelector('.objective');if(objective&&!window.guideTalked)objective.childNodes[0].textContent=LANG[currentLang].objective;
 }
 document.querySelectorAll('#languageBar button').forEach(b=>b.addEventListener('click',()=>setLanguage(b.dataset.lang)));
-document.querySelectorAll('.uz-region').forEach(region=>region.addEventListener('click',()=>{const n=region.dataset.name||'';if(/Samarkand/i.test(n)){document.getElementById('samarkandSelect').focus();document.querySelector('[data-t="samarkand"]').scrollIntoView({behavior:'smooth',block:'center'});}else{const toast=document.getElementById('mapNote');toast.textContent=currentLang==='en'?n+' selected. This destination will open when its 3D region is completed.':currentLang==='ru'?n+' выбрана. Эта локация откроется после завершения её 3D-сцены.':n+' tanlandi. Bu hududning 3D sahnasi tayyorlangach ochiladi.';}}));
+document.querySelectorAll('.uz-region').forEach(region=>region.addEventListener('click',()=>{document.querySelectorAll('.uz-region').forEach(r=>r.classList.remove('selected'));region.classList.add('selected');const n=region.dataset.name||'';if(/Samarkand/i.test(n)){document.getElementById('samarkandSelect').click();}else{const toast=document.getElementById('mapNote');toast.textContent=currentLang==='en'?n+' selected. Its 3D destination is scheduled for a later world-building phase.':currentLang==='ru'?n+' выбрана. Её 3D-локация будет добавлена на следующем этапе.':n+' tanlandi. Uning 3D manzili keyingi dunyo qurish bosqichida qo‘shiladi.';}}));
 document.getElementById('samarkandSelect').addEventListener('click',()=>{document.getElementById('worldSelect').style.display='none';});
 setLanguage('uz');
 function startGame(){
