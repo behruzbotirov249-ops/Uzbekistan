@@ -71,26 +71,80 @@ function archFront(x,z,scale=1){
  for(let i=0;i<7;i++)box('mosaic',x-2.4*scale+i*.8*scale,6.6*scale,z-.51, .28*scale,.55*scale,.1,gold);
 }
 archFront(-12,-12,1);archFront(0,-14,.95);archFront(12,-12,1);
+// Architectural detailing: deep pointed iwans, layered tile borders, carved panels and turquoise domes.
+const tileMat=mat('glazed turquoise','#087f91'),tileLight=mat('light glazed tile','#37a9ae'),brick=mat('warm brick','#a86e49');
+function pointedArch(cx,baseY,cz,rx,ry,depth,material){
+ const path=[];for(let i=0;i<=32;i++){const t=Math.PI*i/32;const x=rx*Math.sin(t);const y=baseY+ry*Math.cos(t);path.push(new BABYLON.Vector3(cx+x,y,cz))}
+ return BABYLON.MeshBuilder.CreateTube('pointed arch moulding',{path,radius:.105,tessellation:8,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene).material=material;
+}
+for(const cx of [-12,0,12]){
+ const z=-12.55;
+ pointedArch(cx,1.05,z,1.72,2.65,.1,gold);
+ pointedArch(cx,1.22,z-.06,1.43,2.28,.1,tileLight);
+ box('deep entrance shadow',cx,2.8,z+.1,2.55,4.6,.14,deep);
+ box('recessed wooden door',cx,1.65,z-.02,1.65,3.25,.12,brick);
+ for(let side of [-1,1]){
+  for(let j=0;j<6;j++){
+   const panel=box('mosaic tile',cx+side*(2.2+j*.12),3.0+j*.65,z-.5,.34,.42,.08,j%2?tileMat:tileLight);
+   panel.rotation.z=side*.12;
+  }
+  box('carved pilaster',cx+side*2.0,4.3,z-.62,.18,6.4,.16,gold);
+ }
+ for(let row=0;row<3;row++)for(let col=0;col<7;col++){
+  const star=box('faience ornament',cx-1.35+col*.45,6.45+row*.42,z-.57,.22,.22,.055,(row+col)%2?tileLight:gold);
+  star.rotation.z=Math.PI/4;
+ }
+ const drum=BABYLON.MeshBuilder.CreateCylinder('dome drum',{height:1.05,diameter:2.45,tessellation:24},scene);drum.position.set(cx,9.35,-12);drum.material=tileMat;
+ const dome=BABYLON.MeshBuilder.CreateSphere('glazed ribbed dome',{diameter:2.65,segments:24,slice:.5},scene);dome.position.set(cx,10.0,-12);dome.material=tileMat;dome.scaling.y=1.0;
+ for(let k=0;k<12;k++){const a=k*Math.PI/6;const rib=BABYLON.MeshBuilder.CreateTube('dome rib',{path:[new BABYLON.Vector3(cx,10.0,-12),new BABYLON.Vector3(cx+1.2*Math.sin(a),10.8,-12+1.2*Math.cos(a))],radius:.025},scene);rib.material=gold}
+}
 box('sideWall',-22,2,-2,1,4,23,white);box('sideWall',22,2,-2,1,4,23,white);
 for(let i=0;i<8;i++){let x=-18+i*5.1;let col=box('column',x,1.4,5,.35,2.8,.35,white);box('capital',x,2.9,5,.8,.25,.8,gold)}
 // trees and planters
 for(let x of [-19,19])for(let z of [-3,5,12]){let trunk=BABYLON.MeshBuilder.CreateCylinder('trunk',{diameter:.35,height:2},scene);trunk.position.set(x,1,z);trunk.material=sand;let crown=BABYLON.MeshBuilder.CreateSphere('tree',{diameter:2.8},scene);crown.position.set(x,2.8,z);crown.material=green;box('planter',x,.25,z,2,.5,2,white)}
-// player avatar
-const player=new BABYLON.TransformNode('player',scene);
-let body=BABYLON.MeshBuilder.CreateCapsule('body',{height:1.5,radius:.38},scene);body.parent=player;body.position.y=.9;body.material=mat('robe','#2e6380');
-let head=BABYLON.MeshBuilder.CreateSphere('head',{diameter:.58},scene);head.parent=player;head.position.y=1.95;head.material=mat('skin','#c88e62');
-let hat=BABYLON.MeshBuilder.CreateCylinder('hat',{diameter:.72,height:.24,tessellation:12},scene);hat.parent=player;hat.position.y=2.28;hat.material=white;
-player.position.set(0,0,9);shadows.addShadowCaster(body);shadows.addShadowCaster(head);
-const guide=new BABYLON.TransformNode('guide',scene);guide.position.set(5,0,-1);
-let gb=BABYLON.MeshBuilder.CreateCapsule('guideBody',{height:1.55,radius:.4},scene);gb.parent=guide;gb.position.y=.9;gb.material=mat('guideClothes','#9a5735');
-let gh=BABYLON.MeshBuilder.CreateSphere('guideHead',{diameter:.58},scene);gh.parent=guide;gh.position.y=1.95;gh.material=mat('guideSkin','#bd8057');
+// Articulated Silk Road-era characters: layered robe, limbs, footwear and facial silhouette.
+function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
+ const root=new BABYLON.TransformNode(name,scene);
+ const cloth=mat(name+' robe',clothes),skin=mat(name+' skin',skinColor),turban=mat(name+' turban',turbanColor),accent=mat(name+' trim',accentColor),leather=mat(name+' leather','#493027');
+ function part(n,mesh,parent,x,y,z,m){mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=m;return mesh}
+ const torso=BABYLON.MeshBuilder.CreateCylinder(name+' long tunic',{height:1.42,diameterTop:.62,diameterBottom:.94,tessellation:12},scene);part(name+' tunic',torso,root,0,.92,0,cloth);
+ const hem=BABYLON.MeshBuilder.CreateTorus(name+' embroidered hem',{diameter:.91,thickness:.045,tessellation:24},scene);part(name+' hem',hem,root,0,.23,0,accent);
+ const belt=BABYLON.MeshBuilder.CreateTorus(name+' belt',{diameter:.68,thickness:.075,tessellation:20},scene);part(name+' belt',belt,root,0,.72,0,leather);belt.scaling.y=.55;
+ const sash=BABYLON.MeshBuilder.CreateBox(name+' sash',{width:.13,height:.72,depth:.055},scene);part(name+' sash',sash,root,.22,.92,-.34,accent);sash.rotation.z=-.35;
+ const neck=BABYLON.MeshBuilder.CreateCylinder(name+' neck',{height:.2,diameter:.22},scene);part(name+' neck',neck,root,0,1.68,0,skin);
+ const face=BABYLON.MeshBuilder.CreateSphere(name+' face',{diameter:.53,segments:12},scene);part(name+' face',face,root,0,1.98,0,skin);face.scaling.y=1.13;
+ const nose=BABYLON.MeshBuilder.CreateBox(name+' nose',{width:.09,height:.16,depth:.14},scene);part(name+' nose',nose,root,0,1.98,-.25,skin);
+ const eyes=mat(name+' eyes','#241b18');
+ for(const ex of [-.12,.12]){const eye=BABYLON.MeshBuilder.CreateSphere(name+' eye',{diameter:.055,segments:6},scene);part(name+' eye',eye,root,ex,2.06,-.245,eyes)}
+ const beard=BABYLON.MeshBuilder.CreateCylinder(name+' beard',{height:.28,diameterTop:.05,diameterBottom:.25,tessellation:8},scene);part(name+' beard',beard,root,0,1.72,-.02,leather);
+ const cap=BABYLON.MeshBuilder.CreateSphere(name+' turban base',{diameter:.63,segments:10},scene);part(name+' turban base',cap,root,0,2.29,0,turban);cap.scaling.y=.55;
+ const wrap=BABYLON.MeshBuilder.CreateTorus(name+' turban wrap',{diameter:.61,thickness:.085,tessellation:16},scene);part(name+' turban wrap',wrap,root,0,2.31,0,accent);wrap.rotation.x=Math.PI/2;
+ const limbs=[];
+ for(const side of [-1,1]){
+  const armPivot=new BABYLON.TransformNode(name+' arm pivot',scene);armPivot.parent=root;armPivot.position.set(side*.39,1.42,0);
+  const sleeve=BABYLON.MeshBuilder.CreateCylinder(name+' sleeve',{height:.78,diameterTop:.2,diameterBottom:.27,tessellation:8},scene);part(name+' sleeve',sleeve,armPivot,0,-.36,0,cloth);sleeve.rotation.z=side*-.12;
+  const hand=BABYLON.MeshBuilder.CreateSphere(name+' hand',{diameter:.17,segments:8},scene);part(name+' hand',hand,armPivot,0,-.78,-.01,skin);
+  const legPivot=new BABYLON.TransformNode(name+' leg pivot',scene);legPivot.parent=root;legPivot.position.set(side*.2,.35,0);
+  const leg=BABYLON.MeshBuilder.CreateCylinder(name+' trouser',{height:.62,diameterTop:.24,diameterBottom:.2,tessellation:8},scene);part(name+' trouser',leg,legPivot,0,-.27,0,leather);
+  const shoe=BABYLON.MeshBuilder.CreateBox(name+' shoe',{width:.25,height:.13,depth:.4},scene);part(name+' shoe',shoe,legPivot,0,-.58,-.09,leather);
+  limbs.push({armPivot,legPivot,side});
+ }
+ root.getAnimationParts=()=>limbs;
+ root.position.y=0;
+ return root;
+}
+const player=createCharacter('traveller','#245a75','#bd855f','#e5d5b7','#c49a4d');
+player.position.set(0,0,9);
+const guide=createCharacter('local guide','#8a482c','#a96f4c','#d8c39a','#b98a43');
+guide.position.set(5,0,-1);
+const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
 let marker=BABYLON.MeshBuilder.CreateSphere('marker',{diameter:.35},scene);marker.position.set(5,3,-1);marker.material=gold;
 let glow=new BABYLON.PointLight('markerLight',new BABYLON.Vector3(5,3,-1),scene);glow.diffuse=new BABYLON.Color3(1,.65,.2);glow.intensity=.8;
 let keys={},mobile={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')jump()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);let verticalSpeed=0,grounded=true;function jump(){if(grounded){verticalSpeed=5.2;grounded=false}}document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 [['left','a','ArrowLeft'],['right','d','ArrowRight'],['forward','w','ArrowUp'],['back','s','ArrowDown']].forEach(([id,k,k2])=>{let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();mobile[k]=mobile[k2]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{mobile[k]=mobile[k2]=false}))});
 let toast=document.getElementById('toast'),talked=false;
 document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;toast.style.display='block';toast.innerHTML='Assalomu alaykum! Samarqandga xush kelibsiz. Registon — Ulug‘bek, Sherdor va Tillakori madrasalari bilan mashhur. Maydon naqshlarini tomosha qilib, tarixni his qiling!';document.querySelector('.objective').innerHTML='Vazifa bajarildi: yo‘lboshchi bilan suhbatlashdingiz ✓'}else{toast.style.display='block';toast.textContent='Yo‘lboshchiga yaqinroq boring — u oltin belgi ostida turibdi.'}};
-scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;const nextX=player.position.x+dx*speed*dt,nextZ=player.position.z+dz*speed*dt;const blocked=(x,z)=>{if(x< -19||x>19||z< -2||z>16)return true;if(z< -10 && Math.abs(x)<17)return true;if(z< -1 && z> -3 && Math.abs(x)>20)return true;for(let cx=-18;cx<=18;cx+=5.1){if(Math.abs(x-cx)<.72&&Math.abs(z-5)<.72)return true;}return false;};if(!blocked(nextX,player.position.z))player.position.x=nextX;if(!blocked(player.position.x,nextZ))player.position.z=nextZ;if(len){player.rotation.y=Math.atan2(dx,dz);}verticalSpeed-=14*dt;player.position.y+=verticalSpeed*dt;if(player.position.y<=0){player.position.y=0;verticalSpeed=0;grounded=true;}camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
+scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;const nextX=player.position.x+dx*speed*dt,nextZ=player.position.z+dz*speed*dt;const blocked=(x,z)=>{if(x< -19||x>19||z< -2||z>16)return true;if(z< -10 && Math.abs(x)<17)return true;if(z< -1 && z> -3 && Math.abs(x)>20)return true;for(let cx=-18;cx<=18;cx+=5.1){if(Math.abs(x-cx)<.72&&Math.abs(z-5)<.72)return true;}return false;};if(!blocked(nextX,player.position.z))player.position.x=nextX;if(!blocked(player.position.x,nextZ))player.position.z=nextZ;if(len){player.rotation.y=Math.atan2(dx,dz);}const stride=len?Math.sin(performance.now()*.012)*.48:0;for(const limb of playerLimbs){limb.legPivot.rotation.x=stride*limb.side;limb.armPivot.rotation.x=-stride*limb.side*.72;}for(const limb of guideLimbs){limb.armPivot.rotation.x=Math.sin(performance.now()*.0015)*.08;}verticalSpeed-=14*dt;player.position.y+=verticalSpeed*dt;if(player.position.y<=0){player.position.y=0;verticalSpeed=0;grounded=true;}camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
 engine.runRenderLoop(()=>{try{scene.render()}catch(e){engine.stopRenderLoop();showFatalError('3D render xatoligi',e)}});
 window.addEventListener('resize',()=>engine.resize());
 engine.onContextLostObservable.add(()=>showFatalError('WebGL konteksti yo‘qoldi', 'Brauzer 3D grafik kontekstini to‘xtatdi. Sahifani qayta oching yoki boshqa brauzerda sinang.'));
