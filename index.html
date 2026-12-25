@@ -55,7 +55,54 @@ const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.7
 const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=27;camera.wheelPrecision=55;camera.panningSensibility=0;
 const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new BABYLON.Color3(.35,.27,.2);
 const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-20);sun.intensity=1.25;sun.autoCalcShadowZBounds=true;const shadows=new BABYLON.ShadowGenerator(512,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;shadows.setDarkness(.28);
-function mat(name,color){let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);m.specularColor=new BABYLON.Color3(.22,.2,.16);m.specularPower=48;return m}
+// Lightweight procedural surface maps: weathered plaster, glazed faience, brick and woven cloth.
+const surfaceMaps={};
+function makeSurfaceMap(kind){
+ if(surfaceMaps[kind])return surfaceMaps[kind];
+ const tex=new BABYLON.DynamicTexture('surface-'+kind,{width:512,height:512},scene,false);
+ const ctx=tex.getContext();ctx.clearRect(0,0,512,512);
+ const palettes={
+  plaster:['#bda17c','#d9c29d','#a98d6c','#e1cfb0'],
+  tile:['#075c75','#087f91','#1598a2','#d1ad62'],
+  brick:['#925a3d','#aa7050','#764832','#bd8964'],
+  cloth:['#173f56','#245a75','#2f6b83','#16384b'],
+  stone:['#a88d6d','#c1a783','#92795e','#d0b994'],
+  gold:['#96713d','#c49a4d','#e0bd75','#826033']
+ };
+ const p=palettes[kind]||palettes.stone;
+ ctx.fillStyle=p[0];ctx.fillRect(0,0,512,512);
+ if(kind==='tile'){
+  for(let y=0;y<512;y+=64)for(let x=0;x<512;x+=64){
+   ctx.fillStyle=p[(Math.floor(x/64)+Math.floor(y/64))%3+1];ctx.fillRect(x+3,y+3,58,58);
+   ctx.strokeStyle='#d4b56e';ctx.lineWidth=3;ctx.strokeRect(x+5,y+5,54,54);
+   ctx.fillStyle='#e2c27b';ctx.beginPath();ctx.moveTo(x+32,y+11);ctx.lineTo(x+53,y+32);ctx.lineTo(x+32,y+53);ctx.lineTo(x+11,y+32);ctx.closePath();ctx.fill();
+   ctx.fillStyle=p[0];ctx.beginPath();ctx.arc(x+32,y+32,8,0,Math.PI*2);ctx.fill();
+  }
+ }else if(kind==='brick'){
+  for(let row=0;row<16;row++){const offset=row%2?32:0;for(let x=-64;x<576;x+=64){ctx.fillStyle=p[Math.floor(Math.random()*p.length)];ctx.fillRect(x+offset,row*32+2,61,28);ctx.strokeStyle='#604332';ctx.lineWidth=2;ctx.strokeRect(x+offset,row*32+2,61,28)}}
+ }else if(kind==='cloth'){
+  for(let i=0;i<512;i+=4){ctx.strokeStyle=i%8?'#ffffff12':'#071c2a30';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,512);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(512,i);ctx.stroke()}
+ }else{
+  for(let i=0;i<11500;i++){const x=Math.random()*512,y=Math.random()*512,r=Math.random()*3+.4;ctx.globalAlpha=.08+Math.random()*.18;ctx.fillStyle=p[Math.floor(Math.random()*p.length)];ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+  if(kind==='plaster'){for(let i=0;i<24;i++){ctx.strokeStyle='#6d594322';ctx.lineWidth=1+Math.random()*2;ctx.beginPath();let x=Math.random()*512,y=Math.random()*512;ctx.moveTo(x,y);ctx.lineTo(x+Math.random()*45,y+Math.random()*28);ctx.stroke()}}
+ }
+ tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=4;
+ surfaceMaps[kind]=tex;return tex;
+}
+function mat(name,color){
+ let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);
+ const n=name.toLowerCase();let kind='stone';
+ if(/tile|glazed|faience|mosaic|dome|turquoise/.test(n))kind='tile';
+ else if(/brick|door/.test(n))kind='brick';
+ else if(/robe|clothes|tunic|sleeve/.test(n))kind='cloth';
+ else if(/gold|trim|ornament|hem|wrap/.test(n))kind='gold';
+ else if(/sand|ground|plaster|facade|stone|column|capital/.test(n))kind='plaster';
+ m.diffuseTexture=makeSurfaceMap(kind);
+ m.specularColor=kind==='tile'?new BABYLON.Color3(.38,.38,.32):new BABYLON.Color3(.08,.075,.06);
+ m.specularPower=kind==='tile'?72:18;
+ return m;
+}
 const sand=mat('sand','#d9bd91'),blue=mat('tile','#176b91'),deep=mat('deep','#104c70'),gold=mat('gold','#d5a64d'),white=mat('stone','#ead9bd'),dark=mat('dark','#24384b'),green=mat('green','#4b7650');
 function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;shadows.addShadowCaster(o);o.receiveShadows=true;return o}
 const ground=BABYLON.MeshBuilder.CreateGround('courtyard',{width:100,height:100},scene);ground.material=mat('ground','#b99c75');ground.receiveShadows=true;
