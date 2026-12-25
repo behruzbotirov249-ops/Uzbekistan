@@ -136,10 +136,26 @@ try {
 } catch(engineError) {
  throw new Error('Babylon Engine yaratilmadi. '+glInfo+'. Asl xato: '+(engineError && engineError.name ? engineError.name+': ' : '')+(engineError && engineError.message ? engineError.message : String(engineError)));
 }
-const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.56,.72,.83,1);scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogColor=new BABYLON.Color3(.72,.78,.81);scene.fogDensity=.0025;
-const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=10;camera.upperRadiusLimit=27;camera.wheelPrecision=55;camera.panningSensibility=0;
-const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.8;hemi.groundColor=new BABYLON.Color3(.35,.27,.2);
-const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.5,-1,.35),scene);sun.position=new BABYLON.Vector3(20,30,-20);sun.intensity=1.25;sun.autoCalcShadowZBounds=true;const shadows=new BABYLON.ShadowGenerator(512,sun);shadows.useBlurExponentialShadowMap=true;shadows.blurKernel=12;shadows.setDarkness(.28);
+const scene=new BABYLON.Scene(engine);
+scene.clearColor=new BABYLON.Color4(.56,.72,.83,1);
+scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;
+scene.fogColor=new BABYLON.Color3(.72,.78,.81);
+scene.fogDensity=.0012;
+scene.imageProcessingConfiguration.toneMappingEnabled=true;
+scene.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+scene.imageProcessingConfiguration.exposure=1.05;
+scene.imageProcessingConfiguration.contrast=1.12;
+scene.environmentIntensity=.75;
+scene.skipPointerMovePicking=true;
+const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,19,new BABYLON.Vector3(0,2,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=42;camera.wheelPrecision=42;camera.panningSensibility=0;camera.inertia=.82;camera.angularSensibilityX=850;camera.angularSensibilityY=850;camera.pinchDeltaPercentage=.012;camera.lowerBetaLimit=.42;camera.upperBetaLimit=1.48;
+const hemi=new BABYLON.HemisphericLight('sky',new BABYLON.Vector3(0,1,0),scene);
+hemi.intensity=.92;hemi.groundColor=new BABYLON.Color3(.32,.28,.23);
+const sun=new BABYLON.DirectionalLight('sun',new BABYLON.Vector3(-.45,-1,.28),scene);
+sun.position=new BABYLON.Vector3(24,36,-18);sun.intensity=1.45;sun.autoCalcShadowZBounds=true;
+const shadows=new BABYLON.ShadowGenerator(1024,sun);
+shadows.usePercentageCloserFiltering=true;shadows.filteringQuality=BABYLON.ShadowGenerator.QUALITY_MEDIUM;
+shadows.setDarkness(.22);shadows.bias=.0005;shadows.normalBias=.025;
+
 // Lightweight procedural surface maps: weathered plaster, glazed faience, brick and woven cloth.
 const surfaceMaps={};
 function makeSurfaceMap(kind){
@@ -287,6 +303,9 @@ player.position.set(0,0,9);
 const guide=createCharacter('local guide','#8a482c','#a96f4c','#d8c39a','#b98a43');
 guide.position.set(5,0,-1);
 const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
+[player,guide].forEach(character=>{
+ character.getChildMeshes().forEach(mesh=>{mesh.receiveShadows=true;shadows.addShadowCaster(mesh)});
+});
 // Physical capsule proxy: collisions are evaluated against the imported Registan scan.
 scene.collisionsEnabled=true;
 const playerCollider=BABYLON.MeshBuilder.CreateCapsule('player-physics-collider',{height:2.2,radius:.42,tessellation:8,subdivisions:1},scene);
@@ -295,6 +314,12 @@ playerCollider.ellipsoid=new BABYLON.Vector3(.42,1.05,.42);
 playerCollider.ellipsoidOffset=new BABYLON.Vector3(0,1.05,0);
 playerCollider.position.set(player.position.x,player.position.y,player.position.z);
 playerCollider.applyGravity=true;
+playerCollider.checkCollisions=true;
+playerCollider.isPickable=false;
+// A walkable collision floor is a safety net beneath the scan; scan geometry
+// remains collision-enabled so walls and large architectural surfaces block movement.
+const safetyFloor=BABYLON.MeshBuilder.CreateGround('scan-safety-collision-floor',{width:180,height:180},scene);
+safetyFloor.position.y=-.08;safetyFloor.isVisible=false;safetyFloor.isPickable=false;safetyFloor.checkCollisions=true;
 
 // Real photogrammetry scan of Registan Complex (GlobalDigitalHeritage, CC BY 4.0).
 // Loaded as an external GLB to keep the GitHub Pages repository lightweight.
@@ -346,7 +371,17 @@ async function loadScannedRegistan(){
   bounds=modelRoot.getHierarchyBoundingVectors(true);
   const center=bounds.min.add(bounds.max).scale(.5);
   modelRoot.position.x-=center.x; modelRoot.position.z+=(-9-center.z); modelRoot.position.y-=bounds.min.y;
-  modelRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;m.isPickable=true;m.checkCollisions=true});
+  modelRoot.getChildMeshes().forEach(m=>{
+   m.receiveShadows=true;m.isPickable=true;m.checkCollisions=true;
+   if(m.material){
+    const mats=Array.isArray(m.material)?m.material:[m.material];
+    mats.forEach(material=>{
+     if(material.diffuseTexture){material.diffuseTexture.anisotropicFilteringLevel=4;material.diffuseTexture.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);}
+     if(material.bumpTexture){material.bumpTexture.anisotropicFilteringLevel=4;material.bumpTexture.updateSamplingMode(BABYLON.Texture.TRILINEAR_SAMPLINGMODE);}
+     if(material.specularColor)material.specularColor=new BABYLON.Color3(.16,.16,.16);
+   });
+  }
+ });
   // Enable collision geometry on the real scan. Ignore tiny decorative meshes.
   scene.collisionsEnabled=true;
   // Keep the procedural fallback hidden only after the scan has imported successfully.
@@ -365,6 +400,7 @@ async function loadScannedRegistan(){
   const scanBounds=modelRoot.getHierarchyBoundingVectors(true);
   const scanSize=scanBounds.max.subtract(scanBounds.min);
   player.position.set(0,0,scanBounds.max.z+Math.max(2,scanSize.z*.025));
+  safetyFloor.position.x=0;safetyFloor.position.z=0;
   playerCollider.position.set(player.position.x,player.position.y,player.position.z);
   guide.position.set(Math.max(3,scanSize.x*.08),0,player.position.z-2.5);
   if(typeof marker!=='undefined'){marker.position.x=guide.position.x;marker.position.z=guide.position.z;}
