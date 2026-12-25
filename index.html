@@ -300,7 +300,12 @@ async function loadScannedRegistan(){
   if(!metaResponse.ok) throw new Error('Zenodo metadata HTTP '+metaResponse.status);
   const metadata=await metaResponse.json();
   const files=Array.isArray(metadata.files)?metadata.files:[];
-  const glb=files.find(f=>String(f.key||f.filename||'').toLowerCase().endsWith('.glb'));
+  const glbFiles=files.filter(f=>String(f.key||f.filename||'').toLowerCase().endsWith('.glb'));
+  // Prefer the mobile-optimized 25% scan instead of downloading the 132 MB master.
+  const mobileOptimized=glbFiles.find(f=>/normalized-0\.250\.glb$/i.test(f.key||f.filename||''));
+  const desktopOptimized=glbFiles.find(f=>/normalized-0\.500\.glb$/i.test(f.key||f.filename||''));
+  const normalized=glbFiles.find(f=>/normalized_compressed\.glb$/i.test(f.key||f.filename||''));
+  const glb=mobileOptimized||desktopOptimized||normalized||glbFiles[0];
   if(!glb) throw new Error('Zenodo yozuvida .glb fayl topilmadi. Mavjud fayllar: '+files.map(f=>f.key||f.filename).join(', '));
   const fileName=glb.key||glb.filename;
   const fileUrl=(glb.links&&(glb.links.content||glb.links.self))||('https://zenodo.org/records/21490200/files/'+encodeURIComponent(fileName));
