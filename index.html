@@ -255,7 +255,7 @@ function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  const root=new BABYLON.TransformNode(name,scene);
  const cloth=mat(name+' robe',clothes),skin=mat(name+' skin',skinColor),turban=mat(name+' turban',turbanColor),accent=mat(name+' trim',accentColor),leather=mat(name+' leather','#493027');
  // A restrained Uzbek atlas-inspired woven textile, generated locally (no remote texture dependency).
- if(name==='local guide'){
+ if(name==='local guide'||name==='Bekhruz'){
   const tex=new BABYLON.DynamicTexture(name+' atlas textile',{width:256,height:256},scene,false);
   const ctx=tex.getContext();ctx.fillStyle='#183b54';ctx.fillRect(0,0,256,256);
   for(let x=-24;x<280;x+=32){
@@ -276,7 +276,7 @@ function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  const eyes=mat(name+' eyes','#241b18');
  for(const ex of [-.12,.12]){const eye=BABYLON.MeshBuilder.CreateSphere(name+' eye',{diameter:.055,segments:6},scene);part(name+' eye',eye,root,ex,2.06,-.245,eyes)}
  const beard=BABYLON.MeshBuilder.CreateCylinder(name+' beard',{height:.28,diameterTop:.05,diameterBottom:.25,tessellation:8},scene);part(name+' beard',beard,root,0,1.72,-.02,leather);
- if(name==='local guide'){
+ if(name==='local guide'||name==='Bekhruz'){
   const doppi=BABYLON.MeshBuilder.CreateCylinder(name+' Uzbek doppi',{height:.28,diameterTop:.48,diameterBottom:.59,tessellation:16},scene);part(name+' Uzbek doppi',doppi,root,0,2.31,0,turban);
   const doppiBand=BABYLON.MeshBuilder.CreateTorus(name+' doppi embroidery',{diameter:.57,thickness:.035,tessellation:24},scene);part(name+' doppi embroidery',doppiBand,root,0,2.23,0,accent);
   for(let q=0;q<8;q++){const stitch=BABYLON.MeshBuilder.CreateBox(name+' doppi stitch',{width:.035,height:.09,depth:.025},scene);part(name+' doppi stitch '+q,stitch,root,Math.cos(q*Math.PI/4)*.27,2.31,Math.sin(q*Math.PI/4)*.27,accent);stitch.rotation.y=-q*Math.PI/4;}
@@ -298,10 +298,29 @@ function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  root.position.y=0;
  return root;
 }
-const player=createCharacter('traveller','#245a75','#bd855f','#e5d5b7','#c49a4d');
+const player=createCharacter('Bekhruz','#245a75','#bd855f','#183b54','#c49a4d');
 player.position.set(0,0,9);
 const guide=createCharacter('local guide','#8a482c','#a96f4c','#d8c39a','#b98a43');
 guide.position.set(5,0,-1);
+// World-space identity labels help visitors distinguish the player from the local guide.
+function addNameplate(parent,label,accentColor){
+ const tex=new BABYLON.DynamicTexture(label+' nameplate texture',{width:512,height:128},scene,false);
+ const ctx=tex.getContext();
+ ctx.clearRect(0,0,512,128);
+ ctx.fillStyle='rgba(9,20,31,.88)';
+ ctx.strokeStyle=accentColor;ctx.lineWidth=6;
+ const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};
+ rr(8,8,496,112,22);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#fff';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,66);
+ tex.update();
+ const material=new BABYLON.StandardMaterial(label+' nameplate material',scene);
+ material.diffuseTexture=tex;material.opacityTexture=tex;material.emissiveColor=new BABYLON.Color3(.75,.75,.75);material.disableLighting=true;material.backFaceCulling=false;
+ const plane=BABYLON.MeshBuilder.CreatePlane(label+' nameplate',{width:2.5,height:.62},scene);
+ plane.parent=parent;plane.position.set(0,3.05,0);plane.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;plane.material=material;plane.isPickable=false;
+ return plane;
+}
+addNameplate(player,'BEKHRUZ','#d9ad65');
+addNameplate(guide,'LOCAL GUIDE','#65b6c6');
 const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
 [player,guide].forEach(character=>{
  character.getChildMeshes().forEach(mesh=>{mesh.receiveShadows=true;shadows.addShadowCaster(mesh)});
