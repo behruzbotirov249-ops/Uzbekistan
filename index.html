@@ -190,9 +190,9 @@ const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts(
 async function loadScannedRegistan(){
  const toast=document.getElementById('toast');toast.style.display='block';toast.textContent='Registonning haqiqiy 3D skan modeli yuklanmoqda…';
  const base='https://zenodo.org/records/21490200/files/';
- const file='af54f5280eb249beb6501eab4769c351_normalized-0.250.glb?download=1';
+ const file='af54f5280eb249beb6501eab4769c351_normalized-0.250.glb';
  try{
-  const imported=await BABYLON.SceneLoader.ImportMeshAsync('',base,file,scene);
+  const imported=await BABYLON.SceneLoader.ImportMeshAsync('',base,file,scene,undefined,'.glb');
   const root=imported.meshes.find(m=>!m.parent)||imported.meshes[0];
   if(!root)throw new Error('GLB ichida mesh topilmadi');
   root.computeWorldMatrix(true);
@@ -214,7 +214,7 @@ async function loadScannedRegistan(){
   setTimeout(()=>{toast.style.display='none'},6500);
  }catch(err){
   console.error('Registan GLB load failed',err);
-  toast.textContent='Haqiqiy Registon modeli yuklanmadi. Hozircha zaxira sahna ko‘rsatilmoqda: '+(err.message||err);
+  toast.textContent='Registon 3D modeli yuklanmadi. Xatolik: '+(err.message||String(err))+' — sahna zaxira rejimida.';
  }
 }
 loadScannedRegistan();
