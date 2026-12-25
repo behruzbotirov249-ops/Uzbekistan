@@ -232,8 +232,25 @@ async function loadScannedRegistan(){
   modelRoot.position.x-=center.x; modelRoot.position.z+=(-9-center.z); modelRoot.position.y-=bounds.min.y;
   modelRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;m.isPickable=true});
   // Keep the procedural fallback hidden only after the scan has imported successfully.
-  const fallbackNames=new Set(['facade','portal','portalInset','portalGold','turret','dome','tilePanel','crown','centralDome','mosaic']);
+  // Remove the complete primitive prototype environment only after the scan is ready.
+  // Keep the playable characters, guide and quest marker; hide old ground, walls,
+  // trees, columns, planters and decorative placeholder geometry.
+  const fallbackNames=new Set([
+   'courtyard','plaza','facade','portal','portalInset','portalGold','turret','dome',
+   'tilePanel','crown','centralDome','mosaic','sideWall','column','capital',
+   'trunk','tree','planter','mosaic tile','pointed arch moulding',
+   'deep entrance shadow','recessed wooden door','carved pilaster',
+   'faience ornament','dome drum','glazed ribbed dome','dome rib'
+  ]);
   scene.meshes.forEach(m=>{if(fallbackNames.has(m.name))m.setEnabled(false)});
+  // Put the player and guide on the scan's ground plane, near its front edge.
+  const scanBounds=modelRoot.getHierarchyBoundingVectors(true);
+  const scanSize=scanBounds.max.subtract(scanBounds.min);
+  player.position.set(0,0,scanBounds.max.z+Math.max(2,scanSize.z*.025));
+  guide.position.set(Math.max(3,scanSize.x*.08),0,player.position.z-2.5);
+  if(typeof camera!=='undefined' && camera.setTarget){
+   camera.setTarget(new BABYLON.Vector3(0,Math.max(1,scanSize.y*.12),scanBounds.min.z+scanSize.z*.82));
+  }
   toast.textContent='Haqiqiy Registon 3D skani yuklandi · '+(blob.size/1048576).toFixed(1)+' MB';
   setTimeout(()=>{toast.style.display='none'},7000);
  }catch(err){
