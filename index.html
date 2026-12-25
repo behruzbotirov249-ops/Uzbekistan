@@ -188,33 +188,47 @@ const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts(
 // Real photogrammetry scan of Registan Complex (GlobalDigitalHeritage, CC BY 4.0).
 // Loaded as an external GLB to keep the GitHub Pages repository lightweight.
 async function loadScannedRegistan(){
- const toast=document.getElementById('toast');toast.style.display='block';toast.textContent='Registonning haqiqiy 3D skan modeli yuklanmoqda…';
- const base='https://zenodo.org/records/21490200/files/';
+ const toast=document.getElementById('toast');
+ toast.style.display='block';
+ toast.textContent='Registonning fotogrammetrik 3D modeli yuklanmoqda…';
+ // Use Zenodo's documented file-content API. This avoids the legacy ?download=1
+ // redirect which caused Babylon's loader to misidentify the GLB and request a
+ // non-existent sidecar texture (.alb).
  const file='af54f5280eb249beb6501eab4769c351_normalized-0.250.glb';
+ const url='https://zenodo.org/api/records/21490200/files/'+encodeURIComponent(file)+'/content';
  try{
-  const imported=await BABYLON.SceneLoader.ImportMeshAsync('',base,file,scene,undefined,'.glb');
-  const root=imported.meshes.find(m=>!m.parent)||imported.meshes[0];
-  if(!root)throw new Error('GLB ichida mesh topilmadi');
-  root.computeWorldMatrix(true);
-  let bounds=root.getHierarchyBoundingVectors(true);
+  const response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store'});
+  if(!response.ok) throw new Error('Zenodo HTTP '+response.status+' '+response.statusText);
+  const type=(response.headers.get('content-type')||'').toLowerCase();
+  if(type.includes('text/html')||type.includes('application/json')) throw new Error('Zenodo GLB o‘rniga '+type+' qaytardi');
+  const blob=await response.blob();
+  if(blob.size<1000000) throw new Error('Yuklangan fayl juda kichik ('+blob.size+' bytes), GLB emas yoki to‘liq yuklanmagan');
+  if(blob.type && !blob.type.includes('model') && !blob.type.includes('octet-stream') && !blob.type.includes('binary')) console.warn('Unexpected GLB content type:',blob.type);
+  const imported=await BABYLON.SceneLoader.ImportMeshAsync('', '', blob, scene, undefined, '.glb');
+  const modelRoot=new BABYLON.TransformNode('registan-scan-root',scene);
+  imported.meshes.filter(m=>!m.parent).forEach(m=>{if(m!==modelRoot)m.parent=modelRoot});
+  modelRoot.computeWorldMatrix(true);
+  let bounds=modelRoot.getHierarchyBoundingVectors(true);
   const size=bounds.max.subtract(bounds.min);
   const maxDim=Math.max(size.x,size.y,size.z);
-  if(!Number.isFinite(maxDim)||maxDim<=0)throw new Error('3D model o‘lchami aniqlanmadi');
+  if(!Number.isFinite(maxDim)||maxDim<=0) throw new Error('GLB ichida yaroqli 3D geometriya topilmadi');
   const factor=34/maxDim;
-  root.scaling.scaleInPlace(factor);
-  root.computeWorldMatrix(true);bounds=root.getHierarchyBoundingVectors(true);
+  modelRoot.scaling.scaleInPlace(factor);
+  modelRoot.computeWorldMatrix(true);
+  bounds=modelRoot.getHierarchyBoundingVectors(true);
   const center=bounds.min.add(bounds.max).scale(.5);
-  root.position.x-=center.x;
-  root.position.z+=(-9-center.z);
-  root.position.y-=bounds.min.y;
-  // Remove the temporary block-built facades only after the scan loaded successfully.
+  modelRoot.position.x-=center.x;
+  modelRoot.position.z+=(-9-center.z);
+  modelRoot.position.y-=bounds.min.y;
+  modelRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;m.isPickable=true});
   const placeholderNames=new Set(['facade','portal','portalInset','portalGold','turret','dome','tilePanel','crown','centralDome','mosaic','pointed arch moulding','deep entrance shadow','recessed wooden door','carved pilaster','faience ornament','dome drum','glazed ribbed dome','dome rib']);
   scene.meshes.forEach(m=>{if(placeholderNames.has(m.name))m.setEnabled(false)});
-  toast.textContent='Registonning fotogrammetrik 3D modeli yuklandi. Model: GlobalDigitalHeritage · CC BY 4.0';
+  toast.textContent='Haqiqiy Registon 3D skani yuklandi · '+(blob.size/1048576).toFixed(1)+' MB · GlobalDigitalHeritage';
   setTimeout(()=>{toast.style.display='none'},6500);
  }catch(err){
   console.error('Registan GLB load failed',err);
-  toast.textContent='Registon 3D modeli yuklanmadi. Xatolik: '+(err.message||String(err))+' — sahna zaxira rejimida.';
+  const reason=err && err.message ? err.message : String(err);
+  toast.textContent='Registon modeli yuklanmadi: '+reason+'. Agar Failed to fetch/CORS chiqsa, GLB faylini repoga alohida joylash kerak.';
  }
 }
 loadScannedRegistan();
