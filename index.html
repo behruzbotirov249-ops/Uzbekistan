@@ -321,6 +321,47 @@ function addNameplate(parent,label,accentColor){
 }
 addNameplate(player,'BEKHRUZ','#d9ad65');
 addNameplate(guide,'LOCAL GUIDE','#65b6c6');
+
+// Load the uploaded GLB as Bekhruz's visual character while retaining the
+// existing movement collider, nameplate and procedural fallback.
+async function loadBekhruzModel(){
+ const modelUrl=new URL('./assets/fortnite_beast_boy_version_2.glb',document.baseURI).href;
+ try{
+  const result=await BABYLON.SceneLoader.ImportMeshAsync('', '', modelUrl, scene, undefined, '.glb');
+  const modelRoot=new BABYLON.TransformNode('Bekhruz uploaded GLB root',scene);
+  result.meshes.filter(mesh=>!mesh.parent).forEach(mesh=>{mesh.parent=modelRoot;});
+  modelRoot.parent=player;
+  modelRoot.computeWorldMatrix(true);
+  let minY=Infinity,maxY=-Infinity;
+  result.meshes.forEach(mesh=>{
+   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
+    mesh.computeWorldMatrix(true);
+    const bounds=mesh.getBoundingInfo().boundingBox;
+    minY=Math.min(minY,bounds.minimumWorld.y);
+    maxY=Math.max(maxY,bounds.maximumWorld.y);
+   }
+  });
+  const height=maxY-minY;
+  if(!Number.isFinite(height)||height<0.05) throw new Error('GLB model has invalid dimensions');
+  const scale=1.85/height;
+  modelRoot.scaling.setAll(scale);
+  modelRoot.position.y=-minY*scale;
+  // Hide only the generated body; preserve the BEKHRUZ nameplate.
+  player.getChildMeshes().forEach(mesh=>{
+   if(mesh.name!=='BEKHRUZ nameplate') mesh.isVisible=false;
+  });
+  result.meshes.forEach(mesh=>{
+   if(mesh.getTotalVertices&&mesh.getTotalVertices()>0){
+    mesh.isPickable=false;
+    mesh.receiveShadows=true;
+   }
+  });
+  console.info('Bekhruz GLB loaded', {meshCount:result.meshes.length,height,scale});
+ }catch(error){
+  console.warn('Bekhruz GLB could not be loaded; procedural character remains visible.',error);
+ }
+}
+loadBekhruzModel();
 const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts();
 [player,guide].forEach(character=>{
  character.getChildMeshes().forEach(mesh=>{mesh.receiveShadows=true;shadows.addShadowCaster(mesh)});
