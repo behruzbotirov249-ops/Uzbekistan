@@ -25,10 +25,13 @@
 #mapNote{font-size:11px;color:#aebdca!important}
 @media(max-width:700px){#worldCard{grid-template-columns:1fr;gap:10px;padding:62px 15px 15px}#worldSelect{align-items:flex-start;padding:10px}#uzMap{max-height:210px}#languageBar{top:8px;right:8px}#languageBar button{padding:7px 8px}}
 
-#uzMap{width:100%;height:auto;max-height:310px;overflow:visible}
+#uzMap{width:100%;height:auto;max-height:310px;overflow:visible;transform:perspective(1100px) rotateX(13deg) rotateZ(-1.5deg);transform-origin:50% 58%;filter:drop-shadow(0 5px 0 #805b39) drop-shadow(0 10px 0 #5c402c) drop-shadow(0 20px 15px #0009);transition:transform .35s ease,filter .35s ease}
+#uzMap:active{transform:perspective(1100px) rotateX(8deg) rotateZ(0deg) scale(.99)}
 .uz-region{fill:url(#uzTerrain);stroke:#f5dfb4;stroke-width:1.6;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .18s,filter .18s}
 .uz-region:nth-child(2n){fill:#b78a55}
-.uz-region:hover,.uz-region:focus,.uz-region.selected{fill:#e5c18a;stroke:#fff;stroke-width:2.6;outline:none}
+.uz-region:hover,.uz-region:focus,.uz-region.selected{fill:#e5c18a;stroke:#fff;stroke-width:2.6;outline:none;filter:brightness(1.13) drop-shadow(0 2px 2px #3a2414)}
+.uz-region:focus-visible{stroke:#fff4c9;stroke-width:3.4}
+@media(max-width:700px){#uzMap{transform:perspective(900px) rotateX(9deg) rotateZ(-1deg);max-height:210px}}
 .uz-region-label{font-size:8.5px;fill:#fff8e9;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#6d4a2b;stroke-width:2px;stroke-linejoin:round;font-weight:700}
 .uz-map-caption{font-size:9px;fill:#f1d7a8;letter-spacing:2px;font-weight:800}
 .registan-facts{display:grid;gap:7px;margin-top:10px}.registan-facts button{background:#24394a;border:1px solid #d6a45e88;border-radius:9px;padding:9px;text-align:left;color:#f7e8d0;font-size:12px;font-weight:750}.registan-facts button:active{background:#8d6036}#registanFact{font-size:12px!important;color:#f0d6aa!important;min-height:42px}.asset-credits{font-size:10px!important;line-height:1.5!important;color:#aebdca!important;margin-top:8px}.asset-credits a{color:#e5bd72;text-decoration:underline}</style>
