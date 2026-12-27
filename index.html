@@ -381,6 +381,54 @@ const playerLimbs=player.getAnimationParts(),guideLimbs=guide.getAnimationParts(
 [player,guide].forEach(character=>{
  character.getChildMeshes().forEach(mesh=>{mesh.receiveShadows=true;shadows.addShadowCaster(mesh)});
 });
+// Cinematic rendering stack: mobile-aware bloom, colour grading, SSAO and volumetric sun.
+let cinematicPipeline=null,ssao=null,volumetric=null;
+try{
+ cinematicPipeline=new BABYLON.DefaultRenderingPipeline('uz-cinematic',true,scene,[camera]);
+ cinematicPipeline.fxaaEnabled=true;
+ cinematicPipeline.bloomEnabled=true;
+ cinematicPipeline.bloomThreshold=.82;
+ cinematicPipeline.bloomWeight=.18;
+ cinematicPipeline.bloomKernel=48;
+ cinematicPipeline.imageProcessingEnabled=true;
+ cinematicPipeline.imageProcessing.contrast=1.16;
+ cinematicPipeline.imageProcessing.exposure=1.08;
+ cinematicPipeline.imageProcessing.colorGradingEnabled=false;
+ if(BABYLON.ColorCurves){
+  const curves=new BABYLON.ColorCurves();
+  curves.globalHue=35;curves.globalDensity=8;curves.globalSaturation=8;
+  curves.highlightsHue=42;curves.highlightsDensity=12;curves.highlightsSaturation=10;
+  curves.shadowsHue=215;curves.shadowsDensity=5;curves.shadowsSaturation=8;
+  cinematicPipeline.imageProcessing.colorCurves=curves;
+  cinematicPipeline.imageProcessing.colorCurvesEnabled=true;
+ }
+ // SSAO is enabled only when the runtime exposes the Babylon implementation.
+ if(BABYLON.SSAO2RenderingPipeline && engine.getCaps().maxVaryingVectors>=8){
+  ssao=new BABYLON.SSAO2RenderingPipeline('uz-ssao',scene,{ ssaoRatio:.5, blurRatio:.5 },[camera],false);
+  ssao.radius=2.2;ssao.totalStrength=0.7;ssao.expensiveBlur=false;
+ }
+ // Volumetric light shafts: keep resolution low for iPhone-class GPUs.
+ if(BABYLON.VolumetricLightScatteringPostProcess){
+  const sunShafts=new BABYLON.VolumetricLightScatteringPostProcess('sun-shafts',.5,camera, null,50, BABYLON.Texture.BILINEAR_SAMPLINGMODE,engine,false);
+  sunShafts.exposure=0.18;sunShafts.decay=0.96;sunShafts.weight=0.22;sunShafts.density=0.45;
+  sunShafts.mesh= BABYLON.MeshBuilder.CreateSphere('sun-shaft-source',{segments:8,diameter:1},scene);
+  sunShafts.mesh.position=sun.position.clone().scaleInPlace(.8);
+  sunShafts.mesh.isVisible=false;
+ }
+}catch(renderStackError){console.warn('Optional cinematic effects unavailable; using base renderer.',renderStackError);}
+// Lightweight practical particle ambience. Particle count is deliberately capped for mobile.
+try{
+ const dust=new BABYLON.ParticleSystem('courtyard-dust',180,scene);
+ dust.particleTexture=new BABYLON.Texture('https://www.babylonjs.com/assets/particles/flare.png',scene);
+ dust.emitter=new BABYLON.Vector3(0,0,0);
+ dust.minEmitBox=new BABYLON.Vector3(-17,.4,-12);dust.maxEmitBox=new BABYLON.Vector3(17,5,12);
+ dust.color1=new BABYLON.Color4(.95,.78,.48,.22);dust.color2=new BABYLON.Color4(.8,.88,1,.12);dust.colorDead=new BABYLON.Color4(.7,.6,.4,0);
+ dust.minSize=.025;dust.maxSize=.075;dust.minLifeTime=3;dust.maxLifeTime=7;
+ dust.emitRate=16;dust.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
+ dust.gravity=new BABYLON.Vector3(0,.015,0);dust.direction1=new BABYLON.Vector3(-.12,.08,-.1);dust.direction2=new BABYLON.Vector3(.12,.22,.1);
+ dust.minEmitPower=.08;dust.maxEmitPower=.25;dust.updateSpeed=.01;dust.start();
+}catch(particleError){console.warn('Ambient particle system unavailable.',particleError);}
+
 // Physical capsule proxy: collisions are evaluated against the imported Registan scan.
 scene.collisionsEnabled=true;
 const playerCollider=BABYLON.MeshBuilder.CreateCapsule('player-physics-collider',{height:2.2,radius:.42,tessellation:8,subdivisions:1},scene);
