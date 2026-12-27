@@ -207,17 +207,47 @@ function makeSurfaceMap(kind){
  tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;tex.anisotropicFilteringLevel=4;
  surfaceMaps[kind]=tex;return tex;
 }
+// Derive a lightweight tangent-space normal map from each procedural surface texture.
+const normalMaps={};
+function makeNormalMap(kind){
+ if(normalMaps[kind])return normalMaps[kind];
+ const source=makeSurfaceMap(kind),size=256;
+ const tex=new BABYLON.DynamicTexture('normal-'+kind,{width:size,height:size},scene,false);
+ const ctx=tex.getContext();ctx.drawImage(source.getContext().canvas,0,0,size,size);
+ const image=ctx.getImageData(0,0,size,size),src=image.data,out=new Uint8ClampedArray(src.length);
+ const luminance=(x,y)=>{
+  x=(x+size)%size;y=(y+size)%size;const i=(y*size+x)*4;
+  return (src[i]*.299+src[i+1]*.587+src[i+2]*.114)/255;
+ };
+ const strength=kind==='tile'?2.4:kind==='brick'?1.7:1.15;
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4;
+  const dx=(luminance(x+1,y)-luminance(x-1,y))*strength;
+  const dy=(luminance(x,y+1)-luminance(x,y-1))*strength;
+  let nx=-dx,ny=-dy,nz=1,len=Math.hypot(nx,ny,nz)||1;
+  out[i]=Math.round((nx/len*.5+.5)*255);
+  out[i+1]=Math.round((ny/len*.5+.5)*255);
+  out[i+2]=Math.round((nz/len*.5+.5)*255);out[i+3]=255;
+ }
+ image.data.set(out);ctx.putImageData(image,0,0);tex.update();
+ tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
+ tex.anisotropicFilteringLevel=4;normalMaps[kind]=tex;return tex;
+}
 function mat(name,color){
- let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);
  const n=name.toLowerCase();let kind='stone';
  if(/tile|glazed|faience|mosaic|dome|turquoise/.test(n))kind='tile';
  else if(/brick|door/.test(n))kind='brick';
  else if(/robe|clothes|tunic|sleeve/.test(n))kind='cloth';
  else if(/gold|trim|ornament|hem|wrap/.test(n))kind='gold';
  else if(/sand|ground|plaster|facade|stone|column|capital/.test(n))kind='plaster';
- m.diffuseTexture=makeSurfaceMap(kind);
- m.specularColor=kind==='tile'?new BABYLON.Color3(.38,.38,.32):new BABYLON.Color3(.08,.075,.06);
- m.specularPower=kind==='tile'?72:18;
+ const m=new BABYLON.PBRMaterial(name,scene);
+ m.albedoColor=BABYLON.Color3.FromHexString(color);
+ m.albedoTexture=makeSurfaceMap(kind);
+ m.bumpTexture=makeNormalMap(kind);
+ m.metallic=kind==='gold'?.62:kind==='tile'?.34:0;
+ m.roughness=kind==='gold'?.34:kind==='tile'?.28:kind==='cloth'?.88:.82;
+ m.useRoughnessFromMetallicTextureAlpha=false;
+ m.environmentIntensity=.55;
  return m;
 }
 const sand=mat('sand','#d9bd91'),blue=mat('tile','#176b91'),deep=mat('deep','#104c70'),gold=mat('gold','#d5a64d'),white=mat('stone','#ead9bd'),dark=mat('dark','#24384b'),green=mat('green','#4b7650');
@@ -279,7 +309,7 @@ function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
    ctx.beginPath();ctx.moveTo(x+8,0);ctx.bezierCurveTo(x+25,48,x-5,83,x+16,128);ctx.bezierCurveTo(x+35,174,x-2,210,x+16,256);ctx.lineWidth=5;ctx.strokeStyle='#e5bd72';ctx.stroke();
   }
   for(let y=12;y<256;y+=32){ctx.fillStyle='#e8d4ae';for(let x=8;x<256;x+=32){ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);ctx.closePath();ctx.fill();}}
-  tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;cloth.diffuseTexture=tex;cloth.diffuseColor=new BABYLON.Color3(1,1,1);
+  tex.update();tex.wrapU=BABYLON.Texture.WRAP_ADDRESSMODE;tex.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;cloth.albedoTexture=tex;cloth.albedoColor=new BABYLON.Color3(1,1,1);
  }
  function part(n,mesh,parent,x,y,z,m){mesh.parent=parent;mesh.position.set(x,y,z);mesh.material=m;return mesh}
  const torso=BABYLON.MeshBuilder.CreateCylinder(name+' long tunic',{height:1.42,diameterTop:.62,diameterBottom:.94,tessellation:12},scene);part(name+' tunic',torso,root,0,.92,0,cloth);
