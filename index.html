@@ -133,12 +133,12 @@ try {
 } catch(checkError) { console.warn('WebGL test error',checkError); }
 if(!gl) throw new Error('Brauzer WebGL kontekstini bera olmadi. iPhone sozlamalari yoki ilova ichidagi brauzer 3D grafikani cheklayotgan bo‘lishi mumkin. WebGL: '+webglVersion);
 const glInfo='WebGL: '+webglVersion+'; Renderer: '+(gl.getParameter(gl.RENDERER)||'noma’lum');
-let engine;
+let engine,mobileGPU=false;
 try {
  // Babylon.js standart kontekst tanlovidan foydalanamiz; iOS uchun antialias o‘chirilgan.
  engine=new BABYLON.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,failIfMajorPerformanceCaveat:false,powerPreference:'low-power'});
  // Adaptive render resolution: reduce fill-rate on high-DPI phones without changing layout.
- const mobileGPU=window.matchMedia('(max-width: 820px)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+ mobileGPU=window.matchMedia('(max-width: 820px)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
  const hardwareScale=mobileGPU ? Math.max(1.25,Math.min(1.75,(window.devicePixelRatio||1)/1.8)) : 1;
  engine.setHardwareScalingLevel(hardwareScale);
 } catch(engineError) {
