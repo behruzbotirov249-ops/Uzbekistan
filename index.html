@@ -328,6 +328,9 @@ addNameplate(guide,'LOCAL GUIDE','#65b6c6');
 // Load the uploaded GLB as Bekhruz's visual character while retaining the
 // existing movement collider, nameplate and procedural fallback.
 async function loadBekhruzModel(){
+ // Snapshot procedural meshes before importing the GLB. Otherwise getChildMeshes()
+ // also returns the newly imported model and accidentally hides it.
+ const proceduralMeshes=player.getChildMeshes().slice();
  const modelUrl=new URL('./assets/fortnite_beast_boy_version_2.glb',document.baseURI).href;
  try{
   const result=await BABYLON.SceneLoader.ImportMeshAsync('', '', modelUrl, scene, undefined, '.glb');
@@ -349,8 +352,8 @@ async function loadBekhruzModel(){
   const scale=1.85/height;
   modelRoot.scaling.setAll(scale);
   modelRoot.position.y=-minY*scale;
-  // Hide only the generated body; preserve the BEKHRUZ nameplate.
-  player.getChildMeshes().forEach(mesh=>{
+  // Hide the original procedural body only; never hide imported GLB meshes.
+  proceduralMeshes.forEach(mesh=>{
    if(mesh.name!=='BEKHRUZ nameplate') mesh.isVisible=false;
   });
   result.meshes.forEach(mesh=>{
