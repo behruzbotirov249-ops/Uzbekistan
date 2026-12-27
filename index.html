@@ -252,8 +252,25 @@ function mat(name,color){
 }
 const sand=mat('sand','#d9bd91'),blue=mat('tile','#176b91'),deep=mat('deep','#104c70'),gold=mat('gold','#d5a64d'),white=mat('stone','#ead9bd'),dark=mat('dark','#24384b'),green=mat('green','#4b7650');
 function box(n,x,y,z,w,h,d,m){let o=BABYLON.MeshBuilder.CreateBox(n,{width:w,height:h,depth:d},scene);o.position.set(x,y,z);o.material=m;shadows.addShadowCaster(o);o.receiveShadows=true;return o}
+// Thin-instance batches reduce draw calls for repeated architectural ornaments on mobile.
+function thinBoxBatch(name,material,w,h,d,items){
+ if(!items.length)return null;
+ const master=BABYLON.MeshBuilder.CreateBox(name+'-batch',{width:w,height:h,depth:d},scene);
+ master.position.y=-1000;master.material=material;master.receiveShadows=true;
+ const matrices=new Float32Array(items.length*16);
+ items.forEach((it,i)=>{
+  const scale=new BABYLON.Vector3(it.sx??1,it.sy??1,it.sz??1);
+  const rotation=BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z,it.r??0);
+  const position=new BABYLON.Vector3(it.x,it.y+1000,it.z);
+  BABYLON.Matrix.Compose(scale,rotation,position).copyToArray(matrices,i*16);
+ });
+ master.thinInstanceSetBuffer('matrix',matrices,16,true);
+ shadows.addShadowCaster(master);
+ return master;
+}
 const ground=BABYLON.MeshBuilder.CreateGround('courtyard',{width:100,height:100},scene);ground.material=mat('ground','#b99c75');ground.receiveShadows=true;
 box('plaza',0,.02,0,42,.12,32,sand);
+const mosaicInstances=[];
 function archFront(x,z,scale=1){
  box('facade',x,4.1,z,10*scale,8.2*scale,.85*scale,sand);
  box('portal',x,3.0,z-.47*scale,3.0*scale,5.7*scale,.18,deep);
@@ -262,15 +279,17 @@ function archFront(x,z,scale=1){
  for(let s of [-1,1]){box('turret',x+s*4.05*scale,8.5*scale,z,1.05*scale,1.3*scale,1.05*scale,blue);let dome=BABYLON.MeshBuilder.CreateCylinder('dome',{diameterTop:0,diameterBottom:1.15*scale,height:1.45*scale,tessellation:12},scene);dome.position.set(x+s*4.05*scale,9.85*scale,z);dome.material=blue;box('tilePanel',x+s*3.05*scale,4.5*scale,z-.5,1.1*scale,2.4*scale,.12,deep)}
  box('crown',x,8.45*scale,z,5.8*scale,.5*scale,1.0*scale,blue);
  let dome=BABYLON.MeshBuilder.CreateCylinder('centralDome',{diameterTop:0,diameterBottom:2.7*scale,height:2.2*scale,tessellation:16},scene);dome.position.set(x,9.7*scale,z);dome.material=blue;
- for(let i=0;i<7;i++)box('mosaic',x-2.4*scale+i*.8*scale,6.6*scale,z-.51, .28*scale,.55*scale,.1,gold);
+ for(let i=0;i<7;i++)mosaicInstances.push({x:x-2.4*scale+i*.8*scale,y:6.6*scale,z:z-.51,sx:scale,sy:scale,sz:scale});
 }
 archFront(-12,-12,1);archFront(0,-14,.95);archFront(12,-12,1);
+thinBoxBatch('portal-mosaic',gold,.28,.55,.1,mosaicInstances);
 // Architectural detailing: deep pointed iwans, layered tile borders, carved panels and turquoise domes.
 const tileMat=mat('glazed turquoise','#087f91'),tileLight=mat('light glazed tile','#37a9ae'),brick=mat('warm brick','#a86e49');
 function pointedArch(cx,baseY,cz,rx,ry,depth,material){
  const path=[];for(let i=0;i<=32;i++){const t=Math.PI*i/32;const x=rx*Math.sin(t);const y=baseY+ry*Math.cos(t);path.push(new BABYLON.Vector3(cx+x,y,cz))}
  return BABYLON.MeshBuilder.CreateTube('pointed arch moulding',{path,radius:.105,tessellation:8,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene).material=material;
 }
+const faienceLightInstances=[],faienceGoldInstances=[];
 for(const cx of [-12,0,12]){
  const z=-12.55;
  pointedArch(cx,1.05,z,1.72,2.65,.1,gold);
@@ -284,14 +303,17 @@ for(const cx of [-12,0,12]){
   }
   box('carved pilaster',cx+side*2.0,4.3,z-.62,.18,6.4,.16,gold);
  }
+ // Repeated girih stars are batched by glaze colour instead of 42 separate meshes.
  for(let row=0;row<3;row++)for(let col=0;col<7;col++){
-  const star=box('faience ornament',cx-1.35+col*.45,6.45+row*.42,z-.57,.22,.22,.055,(row+col)%2?tileLight:gold);
-  star.rotation.z=Math.PI/4;
+  const item={x:cx-1.35+col*.45,y:6.45+row*.42,z:z-.57,r:Math.PI/4};
+  ((row+col)%2?faienceLightInstances:faienceGoldInstances).push(item);
  }
  const drum=BABYLON.MeshBuilder.CreateCylinder('dome drum',{height:1.05,diameter:2.45,tessellation:24},scene);drum.position.set(cx,9.35,-12);drum.material=tileMat;
  const dome=BABYLON.MeshBuilder.CreateSphere('glazed ribbed dome',{diameter:2.65,segments:24,slice:.5},scene);dome.position.set(cx,10.0,-12);dome.material=tileMat;dome.scaling.y=1.0;
  for(let k=0;k<12;k++){const a=k*Math.PI/6;const rib=BABYLON.MeshBuilder.CreateTube('dome rib',{path:[new BABYLON.Vector3(cx,10.0,-12),new BABYLON.Vector3(cx+1.2*Math.sin(a),10.8,-12+1.2*Math.cos(a))],radius:.025},scene);rib.material=gold}
 }
+thinBoxBatch('faience-stars-glaze',tileLight,.22,.22,.055,faienceLightInstances);
+thinBoxBatch('faience-stars-gold',gold,.22,.22,.055,faienceGoldInstances);
 box('sideWall',-22,2,-2,1,4,23,white);box('sideWall',22,2,-2,1,4,23,white);
 for(let i=0;i<8;i++){let x=-18+i*5.1;let col=box('column',x,1.4,5,.35,2.8,.35,white);box('capital',x,2.9,5,.8,.25,.8,gold)}
 // trees and planters
