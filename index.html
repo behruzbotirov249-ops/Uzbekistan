@@ -493,8 +493,12 @@ window.addEventListener('pointerup',releaseAllMovement);window.addEventListener(
 let toast=document.getElementById('toast'),talked=false;
 document.getElementById('talk').onclick=()=>{let dist=BABYLON.Vector3.Distance(player.position,guide.position);if(dist<4.2){talked=true;window.guideTalked=true;toast.style.display='block';toast.textContent=LANG[currentLang].guideDone;speakTour(toast.textContent);document.querySelector('.objective').textContent=LANG[currentLang].done}else{toast.style.display='block';toast.textContent=LANG[currentLang].guideNear}};
 scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);let dx=0,dz=0;if(keys.w||keys.arrowup||mobile.w||mobile.arrowup)dz-=1;if(keys.s||keys.arrowdown||mobile.s||mobile.arrowdown)dz+=1;if(keys.a||keys.arrowleft||mobile.a||mobile.arrowleft)dx-=1;if(keys.d||keys.arrowright||mobile.d||mobile.arrowright)dx+=1;let len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;}const speed=5.0;
-const moveX=dx*speed*dt,moveZ=dz*speed*dt;
-if(len){player.rotation.y=Math.atan2(dx,dz);}
+const forwardAmount=-dz,rightAmount=dx,alpha=camera.alpha;
+// Movement follows the camera heading, so forward always means "toward the view centre".
+const worldX=(rightAmount*-Math.sin(alpha)+forwardAmount*-Math.cos(alpha))*speed*dt;
+const worldZ=(rightAmount*Math.cos(alpha)+forwardAmount*-Math.sin(alpha))*speed*dt;
+const moveX=worldX,moveZ=worldZ;
+if(len){player.rotation.y=Math.atan2(worldX,worldZ);}
 verticalSpeed-=14*dt;
 const moveY=verticalSpeed*dt;
 playerCollider.moveWithCollisions(new BABYLON.Vector3(moveX,moveY,moveZ));
