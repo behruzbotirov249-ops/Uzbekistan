@@ -137,6 +137,10 @@ let engine;
 try {
  // Babylon.js standart kontekst tanlovidan foydalanamiz; iOS uchun antialias o‘chirilgan.
  engine=new BABYLON.Engine(canvas,false,{preserveDrawingBuffer:false,stencil:false,failIfMajorPerformanceCaveat:false,powerPreference:'low-power'});
+ // Adaptive render resolution: reduce fill-rate on high-DPI phones without changing layout.
+ const mobileGPU=window.matchMedia('(max-width: 820px)').matches || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+ const hardwareScale=mobileGPU ? Math.max(1.25,Math.min(1.75,(window.devicePixelRatio||1)/1.8)) : 1;
+ engine.setHardwareScalingLevel(hardwareScale);
 } catch(engineError) {
  throw new Error('Babylon Engine yaratilmadi. '+glInfo+'. Asl xato: '+(engineError && engineError.name ? engineError.name+': ' : '')+(engineError && engineError.message ? engineError.message : String(engineError)));
 }
@@ -403,18 +407,12 @@ try{
   cinematicPipeline.imageProcessing.colorCurvesEnabled=true;
  }
  // SSAO is enabled only when the runtime exposes the Babylon implementation.
- if(BABYLON.SSAO2RenderingPipeline && engine.getCaps().maxVaryingVectors>=8){
+ // SSAO2 is desktop-only for now; mobile devices keep the lighter PBR/base lighting path.
+ if(!mobileGPU && BABYLON.SSAO2RenderingPipeline && engine.getCaps().maxVaryingVectors>=8){
   ssao=new BABYLON.SSAO2RenderingPipeline('uz-ssao',scene,{ ssaoRatio:.5, blurRatio:.5 },[camera],false);
   ssao.radius=2.2;ssao.totalStrength=0.7;ssao.expensiveBlur=false;
  }
- // Volumetric light shafts: keep resolution low for iPhone-class GPUs.
- if(BABYLON.VolumetricLightScatteringPostProcess){
-  const sunShafts=new BABYLON.VolumetricLightScatteringPostProcess('sun-shafts',.5,camera, null,50, BABYLON.Texture.BILINEAR_SAMPLINGMODE,engine,false);
-  sunShafts.exposure=0.18;sunShafts.decay=0.96;sunShafts.weight=0.22;sunShafts.density=0.45;
-  sunShafts.mesh= BABYLON.MeshBuilder.CreateSphere('sun-shaft-source',{segments:8,diameter:1},scene);
-  sunShafts.mesh.position=sun.position.clone().scaleInPlace(.8);
-  sunShafts.mesh.isVisible=false;
- }
+ // Volumetric shafts are deferred until a dedicated source mesh and device profiling are available.
 }catch(renderStackError){console.warn('Optional cinematic effects unavailable; using base renderer.',renderStackError);}
 // Lightweight practical particle ambience. Particle count is deliberately capped for mobile.
 try{
@@ -593,9 +591,24 @@ const moveY=verticalSpeed*dt;
 playerCollider.moveWithCollisions(new BABYLON.Vector3(moveX,moveY,moveZ));
 if(playerCollider.position.y<=.02){playerCollider.position.y=0;verticalSpeed=0;grounded=true;}else{grounded=false;}
 player.position.set(playerCollider.position.x,playerCollider.position.y,playerCollider.position.z);const stride=len?Math.sin(performance.now()*.012)*.48:0;for(const limb of playerLimbs){limb.legPivot.rotation.x=stride*limb.side;limb.armPivot.rotation.x=-stride*limb.side*.72;}for(const limb of guideLimbs){limb.armPivot.rotation.x=Math.sin(performance.now()*.0015)*.08;}camera.target.x+=(player.position.x-camera.target.x)*.08;camera.target.y+=(player.position.y+1-camera.target.y)*.08;camera.target.z+=(player.position.z-camera.target.z)*.08;marker.position.y=3+Math.sin(performance.now()*.003)*.22;});
-engine.runRenderLoop(()=>{try{scene.render()}catch(e){engine.stopRenderLoop();showFatalError('3D render xatoligi',e)}});
+let pagePaused=document.hidden;
+engine.runRenderLoop(()=>{if(pagePaused||engine.isDisposed)return;try{scene.render()}catch(e){engine.stopRenderLoop();showFatalError('3D render xatoligi',e)}});
+document.addEventListener('visibilitychange',()=>{
+ pagePaused=document.hidden;
+ if(!pagePaused){engine.resize();scene.render();}
+});
 window.addEventListener('resize',()=>engine.resize());
-engine.onContextLostObservable.add(()=>showFatalError('WebGL konteksti yo‘qoldi', 'Brauzer 3D grafik kontekstini to‘xtatdi. Sahifani qayta oching yoki boshqa brauzerda sinang.'));
+engine.onContextLostObservable.add(()=>{
+ pagePaused=true;
+ const toast=document.getElementById('toast');
+ if(toast){toast.style.display='block';toast.textContent='3D grafikasi vaqtincha to‘xtadi. Qurilma tiklanishi kutilmoqda…';}
+});
+if(engine.onContextRestoredObservable){
+ engine.onContextRestoredObservable.add(()=>{
+  pagePaused=document.hidden;
+  if(!pagePaused){engine.resize();const toast=document.getElementById('toast');if(toast)toast.style.display='none';}
+ });
+}
 
 }
 function loadBabylon(urls){
