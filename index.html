@@ -318,6 +318,31 @@ box('sideWall',-22,2,-2,1,4,23,white);box('sideWall',22,2,-2,1,4,23,white);
 for(let i=0;i<8;i++){let x=-18+i*5.1;let col=box('column',x,1.4,5,.35,2.8,.35,white);box('capital',x,2.9,5,.8,.25,.8,gold)}
 // trees and planters
 for(let x of [-19,19])for(let z of [-3,5,12]){let trunk=BABYLON.MeshBuilder.CreateCylinder('trunk',{diameter:.35,height:2},scene);trunk.position.set(x,1,z);trunk.material=sand;let crown=BABYLON.MeshBuilder.CreateSphere('tree',{diameter:2.8},scene);crown.position.set(x,2.8,z);crown.material=green;box('planter',x,.25,z,2,.5,2,white)}
+// Courtyard reflecting pool: planar reflections are desktop-only; phones use a low-cost PBR sheen.
+const poolFrame=mat('reflecting pool stone','#bba17b');
+const poolWater=new BABYLON.PBRMaterial('reflecting pool water',scene);
+poolWater.albedoColor=new BABYLON.Color3(.055,.19,.23);
+poolWater.metallic=.48;poolWater.roughness=.19;poolWater.alpha=.94;
+const pool=BABYLON.MeshBuilder.CreateGround('courtyard reflecting pool',{width:8.4,height:2.8},scene);
+pool.position.set(0,.17,8.4);pool.material=poolWater;pool.isPickable=false;
+for(const side of [-1,1]){
+ const x=side*4.35;
+ const rim=BABYLON.MeshBuilder.CreateBox('pool coping',{width:.34,height:.42,depth:3.15},scene);
+ rim.position.set(x,.22,8.4);rim.material=poolFrame;rim.receiveShadows=true;shadows.addShadowCaster(rim);
+}
+for(const z of [6.82,9.98]){
+ const rim=BABYLON.MeshBuilder.CreateBox('pool coping',{width:8.9,height:.42,depth:.34},scene);
+ rim.position.set(0,.22,z);rim.material=poolFrame;rim.receiveShadows=true;shadows.addShadowCaster(rim);
+}
+if(!mobileGPU && BABYLON.MirrorTexture){
+ try{
+  const mirror=new BABYLON.MirrorTexture('courtyard-planar-reflection',512,scene,true);
+  mirror.mirrorPlane=new BABYLON.Plane(0,-1,0,.19);
+  mirror.level=.48;
+  mirror.renderList=scene.meshes.filter(mesh=>mesh!==pool && mesh!==ground && mesh.isVisible && mesh.name!=='courtyard-planar-reflection');
+  poolWater.reflectionTexture=mirror;
+ }catch(reflectionError){console.warn('Planar reflection unavailable; retaining PBR water.',reflectionError);}
+}
 // Articulated Silk Road-era characters: layered robe, limbs, footwear and facial silhouette.
 function createCharacter(name,clothes,skinColor,turbanColor,accentColor){
  const root=new BABYLON.TransformNode(name,scene);
